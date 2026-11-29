@@ -283,6 +283,62 @@ button:not(:disabled):active,
   border-top: 1px solid var(--divider);
 }
 
+/* Settings accordion (wide sidebar): the sub-pages drop down in place under the row as plain 36px rows. No container
+   and no guide line; the indent under the label is the only cue. Open/close reuses .collapse (grid rows 0fr -> 1fr). */
+.nav-chevron {
+  display: flex;
+  margin-left: auto;
+  color: var(--text-muted);
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.nav-chevron svg {
+  width: 16px;
+  height: 16px;
+}
+
+.nav-group.open .nav-chevron {
+  transform: rotate(180deg);
+}
+
+/* Settings is current and the group is open: only the label goes bold/accent, the child row carries the pill. */
+.nav-item.nav-parent-current {
+  color: var(--nav-active-text);
+  font-weight: 700;
+}
+
+.nav-group-links {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 2px;
+}
+
+/* Rows sit under the "Settings" label: 12px padding + 20px icon + 12px gap. */
+.nav-sublink {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 var(--space-3) 0 44px;
+  border-radius: var(--radius-pill);
+  color: var(--text-primary);
+  font-size: var(--text-md);
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+
+.nav-sublink:hover,
+.nav-sublink:focus-visible {
+  background: var(--overlay-hover);
+}
+
+.nav-sublink.active {
+  background: var(--accent-dim);
+  color: var(--nav-active-text);
+  font-weight: 700;
+}
+
 .app-main {
   margin-left: 220px;
   min-width: 0;
@@ -394,12 +450,6 @@ button:not(:disabled):active,
   font-size: var(--text-md);
 }
 
-.section-title {
-  margin-top: var(--space-4);
-  font-size: var(--text-lg);
-  font-weight: 600;
-}
-
 @media (max-width: 767px) {
   .panel-header {
     flex-wrap: wrap;
@@ -478,25 +528,6 @@ button:not(:disabled):active,
 .panel-header .btn {
   height: var(--control-h-sm);
   padding: 0 var(--space-4);
-}
-
-.panel-header-toggle {
-  cursor: pointer;
-  user-select: none;
-}
-
-.panel-header-toggle:hover {
-  background: var(--overlay-hover);
-}
-
-/* A full-width header shouldn't shrink on press: scaling pulls it in from the panel's edges and leaves gaps
-   on both sides. Keep the hover tint instead. */
-.panel-header-toggle:active {
-  transform: none;
-}
-
-.panel-header-toggle[aria-expanded="false"] {
-  border-bottom-color: transparent;
 }
 
 .panel-title {
@@ -746,8 +777,7 @@ code {
   filter: brightness(1.08);
 }
 
-.icon-btn,
-.collapse-toggle {
+.icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -761,14 +791,12 @@ code {
   cursor: pointer;
 }
 
-.icon-btn svg,
-.collapse-toggle svg {
+.icon-btn svg {
   width: 16px;
   height: 16px;
 }
 
-.icon-btn:hover:not(:disabled),
-.collapse-toggle:hover {
+.icon-btn:hover:not(:disabled) {
   background: var(--overlay-active);
   color: var(--text-primary);
 }
@@ -786,14 +814,6 @@ code {
 .icon-btn:disabled {
   opacity: 0.4;
   cursor: not-allowed;
-}
-
-.collapse-toggle svg {
-  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.collapse-toggle.expanded svg {
-  transform: rotate(180deg);
 }
 
 /* Toggle switch */
@@ -1464,6 +1484,179 @@ table.data-table {
   }
 }
 
+/* ---------- Settings: sub-pages and flat cards (SweevElements' Settings look) ---------- */
+
+.settings-page {
+  width: 100%;
+  max-width: calc(964px + 2 * var(--space-10));
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-10) var(--space-12);
+}
+
+.settings-page h1 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.settings-subtitle {
+  margin: var(--space-4) 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: 20px;
+}
+
+/* Cards must be direct children of this grid: they carry no margin and rely on its gap. */
+.settings-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  margin-top: 41px;
+}
+
+/* Sub-page pills: only where the sidebar has no room for the Settings accordion (icon rail, phones). */
+.settings-subnav {
+  display: none;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.settings-subnav-link {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  color: var(--text-primary);
+  font-size: var(--text-md);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.settings-subnav-link:hover:not(.active) {
+  background: var(--overlay-hover);
+}
+
+.settings-subnav-link.active {
+  background: var(--accent-dim);
+  border-color: transparent;
+  color: var(--nav-active-text);
+  font-weight: 700;
+}
+
+@media (max-width: 1023px) {
+  .settings-subnav {
+    display: flex;
+  }
+}
+
+.settings-card {
+  background: var(--surface);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.settings-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: 14px var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.settings-card-heading {
+  min-width: 0;
+}
+
+.settings-card-title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--text-md);
+  font-weight: 700;
+  line-height: 20px;
+}
+
+.settings-card-title.mono {
+  font-family: var(--font-mono);
+}
+
+.settings-card-help {
+  margin: var(--space-1) 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 20px;
+}
+
+.settings-card-body {
+  padding: var(--space-6) var(--space-4);
+}
+
+.settings-save-status {
+  margin: 0;
+  min-width: 5ch;
+  text-align: right;
+}
+
+/* Vertical rhythm inside a card body. */
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.fields-section {
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--divider);
+}
+
+.row-wrap {
+  flex-wrap: wrap;
+}
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  cursor: pointer;
+}
+
+.switch-row.disabled {
+  cursor: not-allowed;
+}
+
+.switch-row-copy {
+  min-width: 0;
+}
+
+.switch-row-label {
+  display: block;
+  color: var(--text-primary);
+  font-size: var(--text-md);
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.switch-row-help {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 20px;
+}
+
+@media (max-width: 767px) {
+  .settings-page {
+    padding: var(--space-4);
+  }
+}
+
 /* ---------- Touch targets ---------- */
 
 @media (pointer: coarse) {
@@ -1471,12 +1664,13 @@ table.data-table {
   .input,
   select.input,
   .search-btn,
-  .nav-item {
+  .nav-item,
+  .nav-sublink,
+  .settings-subnav-link {
     min-height: var(--touch);
   }
   .icon-btn,
-  .page-btn,
-  .collapse-toggle {
+  .page-btn {
     min-width: var(--touch);
     min-height: var(--touch);
   }
@@ -1514,7 +1708,7 @@ table.data-table {
     from { opacity: 0; }
     to { opacity: 1; }
   }
-  .collapse-toggle svg,
+  .nav-chevron,
   .collapse,
   .collapse.open {
     transition-duration: 0s !important;

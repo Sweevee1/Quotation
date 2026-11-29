@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { api, type PublicPageSettings } from "../api/client.js";
-import { IconChevronDown } from "../icons.js";
-import Collapse from "./Collapse.js";
+import { SettingsCard, SwitchRow } from "./SettingsCard.js";
 
 const TITLE_MAX = 50;
 const HEADER_TYPES = ["image/png", "image/jpeg", "image/webp"];
@@ -69,27 +68,12 @@ function Radios<T extends string>({
   );
 }
 
-function Toggle({ label, hint, checked, onChange }: { label: string; hint?: string; checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <div>
-      <label className="row" style={{ gap: 8 }}>
-        <input type="checkbox" className="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-        <span>{label}</span>
-      </label>
-      {hint && <p className="hint">{hint}</p>}
-    </div>
-  );
-}
-
 /**
  * How the standalone public quotes page looks: title, density, what each quote shows, header and theme.
  * Changes autosave (text after a short pause); the status line announces the result.
  */
-export default function PublicPageAppearance() {
-  const [expanded, setExpanded] = useState(false);
+export default function PublicPageAppearance({ enabled, publicPath }: { enabled: boolean | null; publicPath: string }) {
   const [settings, setSettings] = useState<PublicPageSettings | null>(null);
-  const [enabled, setEnabled] = useState(false);
-  const [publicPath, setPublicPath] = useState("/public/quotes");
   const [loadError, setLoadError] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -104,12 +88,10 @@ export default function PublicPageAppearance() {
 
   function load() {
     setLoadError(false);
-    Promise.all([api.getPublicPageSettings(), api.getIntegration(), api.getPublicHeaderInfo()])
-      .then(([s, i, h]) => {
+    Promise.all([api.getPublicPageSettings(), api.getPublicHeaderInfo()])
+      .then(([s, h]) => {
         setSettings(s);
         setHeaderVersion(h.hasHeader ? h.version : null);
-        setEnabled(i.publicPageEnabled);
-        setPublicPath(i.publicPath);
       })
       .catch(() => setLoadError(true));
   }
@@ -186,216 +168,197 @@ export default function PublicPageAppearance() {
   // Do not lose a typed-but-unsaved change when the card unmounts.
   useEffect(() => () => flush(), []);
 
+
   const publicUrl = `${window.location.origin}${publicPath}`;
-  const summary = settings ? `${settings.theme === "light" ? "Light" : "Dark"} · ${settings.density === "compact" ? "Compact" : "Comfortable"}` : "";
-  const toggleExpanded = () => setExpanded((v) => !v);
+
+  const status = (
+    <span className="hint settings-save-status" role="status" aria-live="polite">
+      {saveState === "saving" && "Saving…"}
+      {saveState === "saved" && "Saved"}
+    </span>
+  );
 
   return (
-    <div className="panel">
-      <div
-        className="panel-header panel-header-toggle"
-        onClick={toggleExpanded}
-        role="button"
-        tabIndex={0}
-        aria-expanded={expanded}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            toggleExpanded();
-          }
-        }}
-      >
-        <span className="panel-title">Public quotes page</span>
-        <div className="row" style={{ gap: 8 }}>
-          {!expanded && (
-            <span className="hint" style={{ margin: 0 }}>
-              {summary}
-            </span>
-          )}
-          <button
-            className={`collapse-toggle${expanded ? " expanded" : ""}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              toggleExpanded();
-            }}
-            title={expanded ? "Collapse" : "Expand"}
-          >
-            <IconChevronDown />
-          </button>
+    <SettingsCard
+      title="Public page appearance"
+      help="Title, density, what each quote shows, header image and theme. Changes save as you make them"
+      headerRight={settings ? status : undefined}
+    >
+      {loadError && (
+        <div className="fields">
+          <p className="error-text" role="alert" style={{ margin: 0 }}>
+            Could not load the public page settings.
+          </p>
+          <div>
+            <button className="btn" type="button" onClick={load}>
+              Retry
+            </button>
+          </div>
         </div>
-      </div>
-      <Collapse open={expanded}>
-        <div className="panel-body">
-          {loadError && (
-            <div className="stack">
-              <p className="error-text">Could not load the public page settings.</p>
-              <div>
-                <button className="btn" type="button" onClick={load}>
-                  Retry
-                </button>
-              </div>
-            </div>
+      )}
+      {!loadError && !settings && (
+        <p className="hint" style={{ margin: 0 }} role="status">
+          Loading…
+        </p>
+      )}
+      {settings && (
+        <div className="fields">
+          {saveState === "error" && (
+            <p className="error-text" role="alert" style={{ margin: 0 }}>
+              {saveError ?? "Could not save."}
+            </p>
           )}
-          {!loadError && !settings && <p className="hint">Loading…</p>}
-          {settings && (
-            <div className="stack">
-              <p className="hint" role="status" aria-live="polite" style={{ margin: 0, minHeight: "1.5em" }}>
-                {saveState === "saving" && "Saving…"}
-                {saveState === "saved" && "Saved"}
-                {saveState === "error" && <span className="error-text">{saveError ?? "Could not save."}</span>}
-                {saveState === "idle" && !enabled && "The page is switched off. Turn it on under Integrations & public page."}
+          {enabled === false && (
+            <p className="hint" style={{ margin: 0 }}>
+              The page is switched off. Turn it on in the Public quotes page card above.
+            </p>
+          )}
+
+          <div>
+            <label className="label" htmlFor="pp-title">
+              Page title
+            </label>
+            <input
+              id="pp-title"
+              className="input"
+              value={settings.title}
+              maxLength={TITLE_MAX}
+              placeholder="Quotes"
+              onChange={(e) => change({ title: e.target.value }, 600)}
+              onBlur={flush}
+            />
+            <p className="hint">
+              {settings.title.length}/{TITLE_MAX}. Leave empty for &ldquo;Quotes&rdquo;.
+            </p>
+          </div>
+
+          <div>
+            <p className="label">Density</p>
+            <Radios
+              label="Density"
+              value={settings.density}
+              options={[
+                { value: "comfortable", label: "Comfortable" },
+                { value: "compact", label: "Compact" },
+              ]}
+              onChange={(density) => change({ density })}
+            />
+            <p className="hint">Compact fits about twice as many quotes on screen.</p>
+          </div>
+
+          <div className="fields fields-section">
+            <p className="label" style={{ margin: 0 }}>
+              Show on each quote
+            </p>
+            <SwitchRow label="Author" checked={settings.showAuthor} onChange={(showAuthor) => change({ showAuthor })} />
+            <SwitchRow label="Game" checked={settings.showGame} onChange={(showGame) => change({ showGame })} />
+            <SwitchRow label="Date" checked={settings.showDate} onChange={(showDate) => change({ showDate })} />
+          </div>
+
+          <div className="fields fields-section">
+            <div>
+              <p className="label" id="pp-header-label">
+                Header image
               </p>
-
-              <div>
-                <label className="label" htmlFor="pp-title">
-                  Page title
-                </label>
-                <input
-                  id="pp-title"
-                  className="input"
-                  value={settings.title}
-                  maxLength={TITLE_MAX}
-                  placeholder="Quotes"
-                  onChange={(e) => change({ title: e.target.value }, 600)}
-                  onBlur={flush}
-                />
-                <p className="hint">
-                  {settings.title.length}/{TITLE_MAX}. Leave empty for &ldquo;Quotes&rdquo;.
-                </p>
-              </div>
-
-              <div>
-                <p className="label">Density</p>
-                <Radios
-                  label="Density"
-                  value={settings.density}
-                  options={[
-                    { value: "comfortable", label: "Comfortable" },
-                    { value: "compact", label: "Compact" },
-                  ]}
-                  onChange={(density) => change({ density })}
-                />
-                <p className="hint">Compact fits about twice as many quotes on screen.</p>
-              </div>
-
-              <div className="stack" style={{ gap: 12 }}>
-                <p className="label" style={{ margin: 0 }}>
-                  Show on each quote
-                </p>
-                <Toggle label="Author" checked={settings.showAuthor} onChange={(showAuthor) => change({ showAuthor })} />
-                <Toggle label="Game" checked={settings.showGame} onChange={(showGame) => change({ showGame })} />
-                <Toggle label="Date" checked={settings.showDate} onChange={(showDate) => change({ showDate })} />
-              </div>
-
-              <div className="stack" style={{ gap: 12 }}>
-                <p className="label" style={{ margin: 0 }}>
-                  Header
-                </p>
-                <div>
-                  <p className="label" id="pp-header-label">
-                    Header image
-                  </p>
-                  <div className="header-image-row">
-                    <div className="header-thumb">
-                      {headerVersion !== null ? (
-                        <img src={`/api/settings/public-page/header?v=${headerVersion}`} alt="Current header image" />
-                      ) : (
-                        <span className="hint" style={{ margin: 0 }}>
-                          No image
-                        </span>
-                      )}
-                    </div>
-                    <div className="stack" style={{ gap: 8 }}>
-                      <div className="row" style={{ gap: 8 }}>
-                        <button type="button" className="btn" disabled={headerBusy} aria-describedby="pp-header-help" onClick={() => fileInput.current?.click()}>
-                          {headerBusy ? "Working…" : headerVersion !== null ? "Replace image" : "Upload image"}
-                        </button>
-                        {headerVersion !== null && (
-                          <button type="button" className="btn btn-ghost" disabled={headerBusy} onClick={() => void removeHeader()}>
-                            Remove
-                          </button>
-                        )}
-                      </div>
-                      <input
-                        ref={fileInput}
-                        type="file"
-                        hidden
-                        accept="image/png,image/jpeg,image/webp"
-                        aria-labelledby="pp-header-label"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          e.target.value = "";
-                          void uploadHeader(file);
-                        }}
-                      />
-                      <p className="hint" id="pp-header-help" style={{ margin: 0 }}>
-                        PNG, JPEG or WebP, up to 2 MB. Wide images work best.
-                      </p>
-                    </div>
-                  </div>
-                  {headerError && (
-                    <p className="error-text" role="alert" style={{ marginTop: 8 }}>
-                      {headerError}
-                    </p>
+              <div className="header-image-row">
+                <div className="header-thumb">
+                  {headerVersion !== null ? (
+                    <img src={`/api/settings/public-page/header?v=${headerVersion}`} alt="Current header image" />
+                  ) : (
+                    <span className="hint" style={{ margin: 0 }}>
+                      No image
+                    </span>
                   )}
                 </div>
-                <Toggle
-                  label="Show header image"
-                  hint="Uses the image above, shown behind your avatar. Without one the page shows its gradient."
-                  checked={settings.showHeaderImage}
-                  onChange={(showHeaderImage) => change({ showHeaderImage })}
-                />
-                <Toggle
-                  label="Avatar"
-                  hint="Your Twitch profile picture, shown when Twitch is connected."
-                  checked={settings.showAvatar}
-                  onChange={(showAvatar) => change({ showAvatar })}
-                />
-              </div>
-
-              <div>
-                <p className="label">Theme</p>
-                <div className="theme-tiles" role="radiogroup" aria-label="Public page theme">
-                  {(["dark", "light"] as const).map((value, i, all) => (
-                    <button
-                      key={value}
-                      type="button"
-                      role="radio"
-                      aria-checked={settings.theme === value}
-                      tabIndex={settings.theme === value ? 0 : -1}
-                      className="theme-tile"
-                      onClick={() => change({ theme: value })}
-                      onKeyDown={(e) => {
-                        const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
-                        if (!step) return;
-                        e.preventDefault();
-                        const next = all[(i + step + all.length) % all.length];
-                        change({ theme: next });
-                        const group = e.currentTarget.parentElement;
-                        window.setTimeout(() => group?.querySelector<HTMLButtonElement>(`[aria-checked="true"]`)?.focus(), 0);
-                      }}
-                    >
-                      <span className={`theme-tile-preview theme-scope-${value}`}>
-                        <PageMock />
-                      </span>
-                      <span className="theme-tile-caption">{value === "dark" ? "Dark" : "Light"}</span>
+                <div className="stack" style={{ gap: 8 }}>
+                  <div className="row">
+                    <button type="button" className="btn" disabled={headerBusy} aria-describedby="pp-header-help" onClick={() => fileInput.current?.click()}>
+                      {headerBusy ? "Working…" : headerVersion !== null ? "Replace image" : "Upload image"}
                     </button>
-                  ))}
+                    {headerVersion !== null && (
+                      <button type="button" className="btn btn-ghost" disabled={headerBusy} onClick={() => void removeHeader()}>
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    ref={fileInput}
+                    type="file"
+                    hidden
+                    accept="image/png,image/jpeg,image/webp"
+                    aria-labelledby="pp-header-label"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      void uploadHeader(file);
+                    }}
+                  />
+                  <p className="hint" id="pp-header-help" style={{ margin: 0 }}>
+                    PNG, JPEG or WebP, up to 2 MB. Wide images work best.
+                  </p>
                 </div>
-                <p className="hint">Applies to the public page only, not to this app.</p>
               </div>
-
-              {enabled && (
-                <p className="hint" style={{ margin: 0 }}>
-                  <a className="link" href={publicUrl} target="_blank" rel="noopener noreferrer">
-                    Open quotes page
-                  </a>
+              {headerError && (
+                <p className="error-text" role="alert" style={{ marginTop: 8 }}>
+                  {headerError}
                 </p>
               )}
             </div>
+            <SwitchRow
+              label="Show header image"
+              help="Uses the image above, shown behind your avatar. Without one the page shows its gradient."
+              checked={settings.showHeaderImage}
+              onChange={(showHeaderImage) => change({ showHeaderImage })}
+            />
+            <SwitchRow
+              label="Avatar"
+              help="Your Twitch profile picture, shown when Twitch is connected."
+              checked={settings.showAvatar}
+              onChange={(showAvatar) => change({ showAvatar })}
+            />
+          </div>
+
+          <div className="fields-section">
+            <p className="label">Theme</p>
+            <div className="theme-tiles" role="radiogroup" aria-label="Public page theme">
+              {(["dark", "light"] as const).map((value, i, all) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={settings.theme === value}
+                  tabIndex={settings.theme === value ? 0 : -1}
+                  className="theme-tile"
+                  onClick={() => change({ theme: value })}
+                  onKeyDown={(e) => {
+                    const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+                    if (!step) return;
+                    e.preventDefault();
+                    const next = all[(i + step + all.length) % all.length];
+                    change({ theme: next });
+                    const group = e.currentTarget.parentElement;
+                    window.setTimeout(() => group?.querySelector<HTMLButtonElement>(`[aria-checked="true"]`)?.focus(), 0);
+                  }}
+                >
+                  <span className={`theme-tile-preview theme-scope-${value}`}>
+                    <PageMock />
+                  </span>
+                  <span className="theme-tile-caption">{value === "dark" ? "Dark" : "Light"}</span>
+                </button>
+              ))}
+            </div>
+            <p className="hint">Applies to the public page only, not to this app.</p>
+          </div>
+
+          {enabled && (
+            <p className="hint" style={{ margin: 0 }}>
+              <a className="link" href={publicUrl} target="_blank" rel="noopener noreferrer">
+                Open quotes page
+              </a>
+            </p>
           )}
         </div>
-      </Collapse>
-    </div>
+      )}
+    </SettingsCard>
   );
 }
