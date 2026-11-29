@@ -1,4 +1,4 @@
-// quotes-page-view v2 sha256:c6efe8ca0e65fc82d18be5b737a25ebd3394ce10278181c7688879e7158fcd00
+// quotes-page-view v4 sha256:c5c500ad116fc8df9950ce637f10012c6ba2e5c4009c893c30f0696563640d6d
 /*
  * Public quotes page, view layer. DEPENDENCY-FREE ON PURPOSE: no imports, no Node APIs, no DB, no settings reads.
  * Quotation (a separate app) copies this file byte for byte, so the two public pages cannot drift.
@@ -6,13 +6,13 @@
  * After any edit: bump QUOTES_VIEW_VERSION and run `node --import tsx scripts/quotes-view-hash.ts --write`.
  */
 
-export const QUOTES_VIEW_VERSION = 2;
+export const QUOTES_VIEW_VERSION = 4;
 
 export type QuotesLang = 'en' | 'es' | 'fr' | 'de' | 'pt' | 'ja' | 'ko' | 'zh';
 export type QuotesStrings = Record<string, string>;
 
 export interface QuotesPageSettings {
-  title: string; intro: string; density: 'comfortable' | 'compact';
+  title: string; density: 'comfortable' | 'compact';
   showAuthor: boolean; showGame: boolean; showDate: boolean;
   showHeaderImage: boolean; showAvatar: boolean;
 }
@@ -81,7 +81,6 @@ html{scrollbar-color:var(--border-strong) var(--bg-base)}
 .q-titlerow{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 12px}
 .q-title{margin:0;font-size:24px;line-height:1.25;font-weight:700;letter-spacing:-.01em;text-wrap:balance;overflow-wrap:anywhere;color:var(--text-primary)}
 .q-title.q-title-sm{font-size:16px;line-height:1.4;font-weight:600;letter-spacing:0;color:var(--text-secondary)}
-.q-count{display:inline-block;padding:3px 10px;border:1px solid var(--border);border-radius:999px;font-size:13px;line-height:1.4;font-weight:500;font-variant-numeric:tabular-nums;color:var(--text-secondary)}
 .q-how{margin:8px 0 0;max-width:60ch;white-space:pre-line;overflow-wrap:anywhere;font-size:14px;line-height:1.55;font-weight:400;color:var(--text-secondary)}
 .q-cmd{display:inline-block;padding:1px 8px;border:1px solid var(--border);border-radius:999px;background:var(--sunken);color:var(--text-primary);font-family:ui-monospace,'Cascadia Mono',Consolas,monospace;font-size:13px;line-height:1.5;font-weight:600;white-space:nowrap}
 .q-cmd-lg{padding:6px 14px;font-size:16px;line-height:1.4}
@@ -220,7 +219,6 @@ export const IC_MAG = `<svg class="q-ic q-ic-mag" ${ICON}><circle cx="11" cy="11
 export const QUOTES_I18N: Record<QuotesLang, Record<string, string>> = {
   en: {
     quotes: 'Quotes',
-    quotesCount: '{{count}} quotes',
     quotesChat: 'Type {{cmd}} in chat to show a quote.',
     quotesSearchBtn: 'Search',
     quotesNone: 'No quotes yet.',
@@ -231,7 +229,6 @@ export const QUOTES_I18N: Record<QuotesLang, Record<string, string>> = {
     quotesAll: 'All quotes',
     quotesUnavailable: 'Quotes are unavailable',
     quotesUnavailableText: 'Quotes cannot be loaded right now. Try again in a few minutes.',
-    quotesCountOne: '1 quote',
     quotesResults: '{{count}} results for “{{q}}”',
     quotesResultsOne: '1 result for “{{q}}”',
     quotesClear: 'Clear search',
@@ -247,7 +244,6 @@ export const QUOTES_I18N: Record<QuotesLang, Record<string, string>> = {
   },
   es: {
     quotes: 'Citas',
-    quotesCount: '{{count}} citas',
     quotesChat: 'Escribe {{cmd}} en el chat para mostrar una cita.',
     quotesSearchBtn: 'Buscar',
     quotesNone: 'Aún no hay citas.',
@@ -258,7 +254,6 @@ export const QUOTES_I18N: Record<QuotesLang, Record<string, string>> = {
     quotesAll: 'Todas las citas',
     quotesUnavailable: 'Citas no disponibles',
     quotesUnavailableText: 'No se pueden cargar las citas ahora. Inténtalo de nuevo en unos minutos.',
-    quotesCountOne: '1 cita',
     quotesResults: '{{count}} resultados para «{{q}}»',
     quotesResultsOne: '1 resultado para «{{q}}»',
     quotesClear: 'Borrar búsqueda',
@@ -274,7 +269,6 @@ export const QUOTES_I18N: Record<QuotesLang, Record<string, string>> = {
   },
   fr: {
     quotes: 'Citations',
-    quotesCount: '{{count}} citations',
     quotesChat: 'Tapez {{cmd}} dans le chat pour afficher une citation.',
     quotesSearchBtn: 'Rechercher',
     quotesNone: 'Aucune citation pour le moment.',
@@ -285,7 +279,6 @@ export const QUOTES_I18N: Record<QuotesLang, Record<string, string>> = {
     quotesAll: 'Toutes les citations',
     quotesUnavailable: 'Citations indisponibles',
     quotesUnavailableText: 'Impossible de charger les citations pour le moment. Réessayez dans quelques minutes.',
-    quotesCountOne: '1 citation',
     quotesResults: '{{count}} résultats pour « {{q}} »',
     quotesResultsOne: '1 résultat pour « {{q}} »',
     quotesClear: 'Effacer la recherche',
@@ -301,7 +294,6 @@ export const QUOTES_I18N: Record<QuotesLang, Record<string, string>> = {
   },
   de: {
     quotes: 'Zitate',
-    quotesCount: '{{count}} Zitate',
     quotesChat: 'Tippe {{cmd}} im Chat, um ein Zitat anzuzeigen.',
     quotesSearchBtn: 'Suchen',
     quotesNone: 'Noch keine Zitate.',
@@ -312,7 +304,6 @@ export const QUOTES_I18N: Record<QuotesLang, Record<string, string>> = {
     quotesAll: 'Alle Zitate',
     quotesUnavailable: 'Zitate nicht verfügbar',
     quotesUnavailableText: 'Die Zitate können gerade nicht geladen werden. Versuche es in ein paar Minuten erneut.',
-    quotesCountOne: '1 Zitat',
     quotesResults: '{{count}} Ergebnisse für „{{q}}“',
     quotesResultsOne: '1 Ergebnis für „{{q}}“',
     quotesClear: 'Suche löschen',
@@ -328,7 +319,6 @@ export const QUOTES_I18N: Record<QuotesLang, Record<string, string>> = {
   },
   pt: {
     quotes: 'Citações',
-    quotesCount: '{{count}} citações',
     quotesChat: 'Digite {{cmd}} no chat para mostrar uma citação.',
     quotesSearchBtn: 'Pesquisar',
     quotesNone: 'Ainda não há citações.',
@@ -339,7 +329,6 @@ export const QUOTES_I18N: Record<QuotesLang, Record<string, string>> = {
     quotesAll: 'Todas as citações',
     quotesUnavailable: 'Citações indisponíveis',
     quotesUnavailableText: 'Não foi possível carregar as citações agora. Tente novamente em alguns minutos.',
-    quotesCountOne: '1 citação',
     quotesResults: '{{count}} resultados para “{{q}}”',
     quotesResultsOne: '1 resultado para “{{q}}”',
     quotesClear: 'Limpar pesquisa',
@@ -355,7 +344,6 @@ export const QUOTES_I18N: Record<QuotesLang, Record<string, string>> = {
   },
   ja: {
     quotes: '名言',
-    quotesCount: '{{count}} 件の名言',
     quotesChat: 'チャットで {{cmd}} と入力すると名言を表示します。',
     quotesSearchBtn: '検索',
     quotesNone: 'まだ名言はありません。',
@@ -366,7 +354,6 @@ export const QUOTES_I18N: Record<QuotesLang, Record<string, string>> = {
     quotesAll: 'すべての名言',
     quotesUnavailable: '名言を表示できません',
     quotesUnavailableText: '現在、名言を読み込めません。数分後にもう一度お試しください。',
-    quotesCountOne: '1 件の名言',
     quotesResults: '「{{q}}」の検索結果: {{count}} 件',
     quotesResultsOne: '「{{q}}」の検索結果: 1 件',
     quotesClear: '検索をクリア',
@@ -382,18 +369,16 @@ export const QUOTES_I18N: Record<QuotesLang, Record<string, string>> = {
   },
   ko: {
     quotes: '명언',
-    quotesCount: '명언 {{count}}개',
-    quotesChat: '채팅에 {{cmd}}를 입력하면 명언이 표시됩니다.',
+    quotesChat: '채팅에 {{cmd}} 명령어를 입력하면 명언이 표시됩니다.',
     quotesSearchBtn: '검색',
     quotesNone: '아직 명언이 없습니다.',
     quotesNoMatch: '검색과 일치하는 명언이 없습니다.',
     quotesNewer: '최신',
-    quotesOlder: '이전',
+    quotesOlder: '오래된',
     quotesPage: '{{page}} / {{pages}} 페이지',
     quotesAll: '모든 명언',
     quotesUnavailable: '명언을 사용할 수 없음',
     quotesUnavailableText: '지금은 명언을 불러올 수 없습니다. 몇 분 후에 다시 시도해 주세요.',
-    quotesCountOne: '명언 1개',
     quotesResults: '“{{q}}” 검색 결과 {{count}}개',
     quotesResultsOne: '“{{q}}” 검색 결과 1개',
     quotesClear: '검색 지우기',
@@ -405,11 +390,10 @@ export const QUOTES_I18N: Record<QuotesLang, Record<string, string>> = {
     quotesPagination: '명언 페이지',
     quotesRetry: '다시 시도',
     quotesSearchOrNumber: '명언 검색 또는 번호 입력',
-    quotesNoNumber: '명언 {{n}}은(는) 없습니다.',
+    quotesNoNumber: '명언 번호 {{n}}에 해당하는 명언이 없습니다.',
   },
   zh: {
     quotes: '语录',
-    quotesCount: '共 {{count}} 条语录',
     quotesChat: '在聊天中输入 {{cmd}} 即可显示语录。',
     quotesSearchBtn: '搜索',
     quotesNone: '暂无语录。',
@@ -420,7 +404,6 @@ export const QUOTES_I18N: Record<QuotesLang, Record<string, string>> = {
     quotesAll: '所有语录',
     quotesUnavailable: '语录暂时无法使用',
     quotesUnavailableText: '目前无法加载语录，请几分钟后再试。',
-    quotesCountOne: '共 1 条语录',
     quotesResults: '“{{q}}”的搜索结果：{{count}} 条',
     quotesResultsOne: '“{{q}}”的搜索结果：1 条',
     quotesClear: '清除搜索',
@@ -467,19 +450,13 @@ function pageDoc(i: QuotesViewInput, title: string, inCard: string, below: strin
   return renderShell(i.nonce, `${title} · ${i.channel.name}`, body, '', i.lang, i.theme);
 }
 
-/** The intro paragraph, or '' when it must not show (see the intro rule in the spec). */
+/** The fixed 'Type !quote N in chat' line, or '' when it must not show (no items, or the number-miss page). */
 function introHtml(i: QuotesViewInput, d: QuotesListData): string {
   if (d.missingNumber) return '';
-  const custom = i.settings.intro;
   const first = d.items[0];
-  const chip = first ? `<code class="q-cmd">!quote ${first.id}</code>` : '';
-  let text = '';
-  if (custom) {
-    if (!custom.includes('{cmd}')) text = esc(custom);
-    else if (first) text = esc(custom).split('{cmd}').join(chip);
-  } else if (first) {
-    text = esc(str(i, 'quotesChat', { cmd: SENTINEL })).split(SENTINEL).join(chip);
-  }
+  if (!first) return '';
+  const chip = `<code class="q-cmd">!quote ${first.id}</code>`;
+  const text = esc(str(i, 'quotesChat', { cmd: SENTINEL })).split(SENTINEL).join(chip);
   return text ? `<p class="q-how">${text}</p>` : '';
 }
 
@@ -492,8 +469,7 @@ export function quoteListDoc(i: QuotesViewInput & QuotesListData): string {
   const hasItems = i.items.length > 0;
   const title = i.settings.title || str(i, 'quotes');
 
-  const count = i.search ? '' : `<span class="q-count">${esc(str(i, i.total === 1 ? 'quotesCountOne' : 'quotesCount', { count: i.total }))}</span>`;
-  const head = `<div class="q-head"><div class="q-titlerow"><h1 class="q-title">${esc(title)}</h1>${count}</div>${introHtml(i, i)}</div>`;
+  const head = `<div class="q-head"><div class="q-titlerow"><h1 class="q-title">${esc(title)}</h1></div>${introHtml(i, i)}</div>`;
 
   const placeholder = esc(str(i, 'quotesSearchOrNumber'));
   const search = `<form class="q-search" role="search" method="get" action="${base}"><input type="hidden" name="lang" value="${lang}"><label class="sr-only" for="q-q">${placeholder}</label><span class="q-search-box">${IC_MAG}<input class="q-field" id="q-q" type="search" name="q" value="${esc(i.search)}" maxlength="100" placeholder="${placeholder}" autocomplete="off" enterkeyhint="search"></span><button class="q-btn q-btn-primary" type="submit">${esc(str(i, 'quotesSearchBtn'))}</button></form>`;

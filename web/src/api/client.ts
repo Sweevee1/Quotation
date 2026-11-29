@@ -12,7 +12,6 @@ import type {
 /** Appearance of the standalone public quotes page (same rules as the server's validatePublicPage). */
 export interface PublicPageSettings {
   title: string;
-  intro: string;
   density: "comfortable" | "compact";
   showAuthor: boolean;
   showGame: boolean;
@@ -124,6 +123,15 @@ export const api = {
       method: "PUT",
       body: JSON.stringify(patch),
     }),
+  getPublicHeaderInfo: () => request<{ hasHeader: boolean; version: number | null }>("/api/settings/public-page/header-info"),
+  /** Raw image bytes (the server decides the real type from them); the server rejects anything but PNG, JPEG, WebP up to 2 MB. */
+  uploadPublicHeader: (file: File) =>
+    request<{ hasHeader: boolean; version: number | null }>("/api/settings/public-page/header", {
+      method: "POST",
+      headers: { "Content-Type": file.type, "X-Requested-With": "quotation" },
+      body: file,
+    }),
+  deletePublicHeader: () => request<{ hasHeader: boolean; version: number | null }>("/api/settings/public-page/header", { method: "DELETE" }),
   generateApiKey: () => request<{ apiKey: string }>("/api/settings/integration/key", { method: "POST" }),
   revokeApiKey: () => request<{ ok: boolean }>("/api/settings/integration/key", { method: "DELETE" }),
 

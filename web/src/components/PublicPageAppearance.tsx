@@ -3,7 +3,8 @@ import { api, type PublicPageSettings } from "../api/client.js";
 import { IconChevronDown } from "../icons.js";
 
 const TITLE_MAX = 50;
-const INTRO_MAX = 300;
+const HEADER_TYPES = ["image/png", "image/jpeg", "image/webp"];
+const HEADER_MAX_BYTES = 2 * 1024 * 1024;
 
 type SaveState = "idle" | "saving" | "saved" | "error";
 
@@ -80,7 +81,7 @@ function Toggle({ label, hint, checked, onChange }: { label: string; hint?: stri
 }
 
 /**
- * How the standalone public quotes page looks: title, intro, density, what each quote shows, header and theme.
+ * How the standalone public quotes page looks: title, density, what each quote shows, header and theme.
  * Changes autosave (text after a short pause); the status line announces the result.
  */
 export default function PublicPageAppearance() {
@@ -95,12 +96,17 @@ export default function PublicPageAppearance() {
   const timer = useRef<number | undefined>(undefined);
   const chain = useRef<Promise<void>>(Promise.resolve());
   const savedTimer = useRef<number | undefined>(undefined);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [headerVersion, setHeaderVersion] = useState<number | null>(null);
+  const [headerBusy, setHeaderBusy] = useState(false);
+  const [headerError, setHeaderError] = useState<string | null>(null);
 
   function load() {
     setLoadError(false);
-    Promise.all([api.getPublicPageSettings(), api.getIntegration()])
-      .then(([s, i]) => {
+    Promise.all([api.getPublicPageSettings(), api.getIntegration(), api.getPublicHeaderInfo()])
+      .then(([s, i, h]) => {
         setSettings(s);
+        setHeaderVersion(h.hasHeader ? h.version : null);
         setEnabled(i.publicPageEnabled);
         setPublicPath(i.publicPath);
       })
@@ -138,6 +144,42 @@ export default function PublicPageAppearance() {
     window.clearTimeout(timer.current);
     if (delayMs > 0) timer.current = window.setTimeout(flush, delayMs);
     else flush();
+  }
+
+  async function uploadHeader(file: File | undefined) {
+    if (!file) return;
+    setHeaderError(null);
+    // The server re-checks everything from the file bytes; these only save a round trip.
+    if (!HEADER_TYPES.includes(file.type)) {
+      setHeaderError("Use a PNG, JPEG or WebP image.");
+      return;
+    }
+    if (file.size > HEADER_MAX_BYTES) {
+      setHeaderError(`That image is ${(file.size / 1024 / 1024).toFixed(1)} MB. The limit is 2 MB.`);
+      return;
+    }
+    setHeaderBusy(true);
+    try {
+      const r = await api.uploadPublicHeader(file);
+      setHeaderVersion(r.hasHeader ? r.version : null);
+    } catch (err) {
+      setHeaderError(err instanceof Error ? err.message : "Could not upload the image.");
+    } finally {
+      setHeaderBusy(false);
+    }
+  }
+
+  async function removeHeader() {
+    setHeaderError(null);
+    setHeaderBusy(true);
+    try {
+      await api.deletePublicHeader();
+      setHeaderVersion(null);
+    } catch (err) {
+      setHeaderError(err instanceof Error ? err.message : "Could not remove the image.");
+    } finally {
+      setHeaderBusy(false);
+    }
   }
 
   // Do not lose a typed-but-unsaved change when the card unmounts.
@@ -222,27 +264,6 @@ export default function PublicPageAppearance() {
               </div>
 
               <div>
-                <label className="label" htmlFor="pp-intro">
-                  Intro
-                </label>
-                <textarea
-                  id="pp-intro"
-                  className="input"
-                  rows={3}
-                  value={settings.intro}
-                  maxLength={INTRO_MAX}
-                  placeholder="Type {cmd} in chat to show a quote."
-                  style={{ height: "auto", minHeight: 80, padding: "var(--space-2) var(--space-3)", resize: "vertical" }}
-                  onChange={(e) => change({ intro: e.target.value }, 600)}
-                  onBlur={flush}
-                />
-                <p className="hint">
-                  {settings.intro.length}/{INTRO_MAX}. <code>{"{cmd}"}</code> becomes the <code>!quote N</code> chip. Leave empty for the default,
-                  shown in each viewer&apos;s language.
-                </p>
-              </div>
-
-              <div>
                 <p className="label">Density</p>
                 <Radios
                   label="Density"
@@ -269,9 +290,57 @@ export default function PublicPageAppearance() {
                 <p className="label" style={{ margin: 0 }}>
                   Header
                 </p>
+                <div>
+                  <p className="label" id="pp-header-label">
+                    Header image
+                  </p>
+                  <div className="header-image-row">
+                    <div className="header-thumb">
+                      {headerVersion !== null ? (
+                        <img src={`/api/settings/public-page/header?v=${headerVersion}`} alt="Current header image" />
+                      ) : (
+                        <span className="hint" style={{ margin: 0 }}>
+                          No image
+                        </span>
+                      )}
+                    </div>
+                    <div className="stack" style={{ gap: 8 }}>
+                      <div className="row" style={{ gap: 8 }}>
+                        <button type="button" className="btn" disabled={headerBusy} aria-describedby="pp-header-help" onClick={() => fileInput.current?.click()}>
+                          {headerBusy ? "Working…" : headerVersion !== null ? "Replace image" : "Upload image"}
+                        </button>
+                        {headerVersion !== null && (
+                          <button type="button" className="btn btn-ghost" disabled={headerBusy} onClick={() => void removeHeader()}>
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                      <input
+                        ref={fileInput}
+                        type="file"
+                        hidden
+                        accept="image/png,image/jpeg,image/webp"
+                        aria-labelledby="pp-header-label"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = "";
+                          void uploadHeader(file);
+                        }}
+                      />
+                      <p className="hint" id="pp-header-help" style={{ margin: 0 }}>
+                        PNG, JPEG or WebP, up to 2 MB. Wide images work best.
+                      </p>
+                    </div>
+                  </div>
+                  {headerError && (
+                    <p className="error-text" role="alert" style={{ marginTop: 8 }}>
+                      {headerError}
+                    </p>
+                  )}
+                </div>
                 <Toggle
-                  label="Header image"
-                  hint="Quotation has no header image yet, so the page shows its gradient."
+                  label="Show header image"
+                  hint="Uses the image above, shown behind your avatar. Without one the page shows its gradient."
                   checked={settings.showHeaderImage}
                   onChange={(showHeaderImage) => change({ showHeaderImage })}
                 />

@@ -21,6 +21,7 @@ import {
 
 export const PUBLIC_QUOTES_BASE = "/public/quotes";
 export const PUBLIC_QUOTES_AVATAR = `${PUBLIC_QUOTES_BASE}/avatar`;
+export const PUBLIC_QUOTES_HEADER = `${PUBLIC_QUOTES_BASE}/header`;
 
 const LANGS = Object.keys(QUOTES_I18N) as QuotesLang[];
 
@@ -36,6 +37,8 @@ export interface PageContext {
   lang: QuotesLang;
   settings: PublicPageSettings;
   channel: ChannelIdentity;
+  /** mtime (ms) of the uploaded header image, or null when none is set: the `?v=` cache-buster. */
+  headerVersion: number | null;
 }
 
 function viewInput(c: PageContext): QuotesViewInput {
@@ -45,8 +48,13 @@ function viewInput(c: PageContext): QuotesViewInput {
     strings: QUOTES_I18N[c.lang],
     basePath: PUBLIC_QUOTES_BASE,
     theme: c.settings.theme,
-    // Quotation has no header image: the shared hero then shows its gradient. The avatar is proxied same-origin.
-    channel: { name: c.channel.name, avatarSrc: c.channel.imageUrl ? PUBLIC_QUOTES_AVATAR : null, headerSrc: null },
+    // Avatar (proxied) and the uploaded header image are both served same-origin (the CSP is img-src 'self' data:).
+    // Without a header the shared hero shows its gradient; the view itself honours settings.showHeaderImage.
+    channel: {
+      name: c.channel.name,
+      avatarSrc: c.channel.imageUrl ? PUBLIC_QUOTES_AVATAR : null,
+      headerSrc: c.headerVersion !== null ? `${PUBLIC_QUOTES_HEADER}?v=${c.headerVersion}` : null,
+    },
     settings: c.settings,
   };
 }

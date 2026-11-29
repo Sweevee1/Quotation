@@ -6,6 +6,7 @@ import { isPublicPageEnabled, toPublicQuote } from "../services/integrationServi
 import {
   PUBLIC_QUOTES_AVATAR,
   PUBLIC_QUOTES_BASE,
+  PUBLIC_QUOTES_HEADER,
   cspHeader,
   pageLanguage,
   renderNotFound,
@@ -15,6 +16,7 @@ import {
 } from "../services/publicQuotesPage.js";
 import { getPublicPageSettings } from "../services/publicPageSettings.js";
 import { getAvatarImage, getChannelIdentity } from "../services/publicAvatar.js";
+import { getHeaderImage, getHeaderVersion } from "../services/publicHeader.js";
 import { rateLimit } from "../middleware/rateLimit.js";
 import { asyncHandler } from "../middleware/asyncHandler.js";
 
@@ -57,8 +59,8 @@ function send(res: Response, status: number, html: (nonce: string) => string): v
 const notFound = (res: Response) => send(res, 404, renderNotFound);
 
 async function context(lang: PageContext["lang"]): Promise<Omit<PageContext, "nonce">> {
-  const [settings, channel] = await Promise.all([getPublicPageSettings(), getChannelIdentity()]);
-  return { lang, settings, channel };
+  const [settings, channel, headerVersion] = await Promise.all([getPublicPageSettings(), getChannelIdentity(), getHeaderVersion()]);
+  return { lang, settings, channel, headerVersion };
 }
 
 /** Same-origin copy of the Twitch profile picture (the page CSP only allows img-src 'self' data:). Same 404 as the page when off or unavailable. */
@@ -77,6 +79,27 @@ publicQuotesRouter.get(
         "Cross-Origin-Resource-Policy": "same-origin",
       })
       .send(avatar.data);
+  }),
+);
+
+/** The uploaded header image (PNG/JPEG/WebP; type checked at upload and again on read). Same 404 as the page when the page is off or no image is set. */
+publicQuotesRouter.get(
+  PUBLIC_QUOTES_HEADER,
+  asyncHandler(async (_req, res) => {
+    if (!(await isPublicPageEnabled())) return notFound(res);
+    const header = await getHeaderImage();
+    if (!header) return notFound(res);
+    res
+      .status(200)
+      .set({
+        "Content-Type": header.mime,
+        // The page links it as ?v=<mtime>, so a replaced image gets a new URL; the hour only bounds a stale copy of the bare URL.
+        "Cache-Control": "public, max-age=3600",
+        "X-Content-Type-Options": "nosniff",
+        "Cross-Origin-Resource-Policy": "same-origin",
+        "Content-Security-Policy": "default-src 'none'; sandbox",
+      })
+      .send(header.data);
   }),
 );
 

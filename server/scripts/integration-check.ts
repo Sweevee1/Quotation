@@ -7,7 +7,7 @@
  * Needs `npm run build -w shared` to have been run after pulling (the server imports @quotation/shared).
  */
 import { execFileSync, spawn } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -141,7 +141,7 @@ try {
   check("one <script and two <style blocks, no inline style attributes, handlers or external refs", count(html, "<script") === 1 && count(html, "<style") === 2 && !/ style=/i.test(html) && !/ on[a-z]+=/i.test(html) && !/(src|href)="https?:\/\//i.test(html));
   check("rows are quote cards: class names q-item q-box", rows(html) === 25 && html.includes('<ol class="q-list">') && html.includes('class="q-num"') && html.includes('class="q-meta"'));
   check("exactly one search form, one field, one decorative magnifier, no separate number form", count(html, "<form") === 1 && count(html, 'class="q-field"') === 1 && count(html, 'class="q-ic q-ic-mag"') === 1 && html.includes('aria-hidden="true"') && !html.includes('name="n"') && html.includes('placeholder="Search quotes, or type a number"'));
-  check("default settings: comfortable density, initials hero, default intro chip, author/game/date", html.includes('class="quotes q-comfortable"') && html.includes("avatar-initials") && html.includes('<code class="q-cmd">!quote ') && html.includes("q-author") && html.includes('data-theme="dark"'));
+  check("default settings: comfortable density, initials hero, fixed 'Type !quote N in chat' line, author/game/date", html.includes('class="quotes q-comfortable"') && html.includes("avatar-initials") && /<p class="q-how">Type <code class="q-cmd">!quote \d+<\/code> in chat to show a quote\.<\/p>/.test(html) && html.includes("q-author") && html.includes('data-theme="dark"'));
   check("pager hrefs are present and keep the language", /href="\/public\/quotes\?page=2&amp;lang=en"/.test(html) && html.includes('aria-label="Quote pages"'));
   const fr = await (await pf(`${P}?lang=fr`)).text();
   check("?lang=fr renders French; an unknown lang falls back to English", fr.includes('lang="fr"') && fr.includes("Rechercher des citations ou saisir un numéro") && (await (await pf(`${P}?lang=xx`)).text()).includes('lang="en"'));
@@ -175,7 +175,7 @@ try {
   }
   const missing = await pf(`${P}?q=9999`);
   const missingHtml = await missing.text();
-  check("?q=9999 (missing) -> 200 'There is no quote #9999' card, no list, no intro, value kept", missing.status === 200 && missingHtml.includes('class="q-empty q-box"') && missingHtml.includes("There is no quote <strong>#9999</strong>.") && !missingHtml.includes('class="q-list"') && !missingHtml.includes('class="q-how"') && missingHtml.includes('value="9999"'));
+  check("?q=9999 (missing) -> 200 'There is no quote #9999' card, no list, no chat line, value kept", missing.status === 200 && missingHtml.includes('class="q-empty q-box"') && missingHtml.includes("There is no quote <strong>#9999</strong>.") && !missingHtml.includes('class="q-list"') && !missingHtml.includes('class="q-how"') && missingHtml.includes('value="9999"'));
   for (const qs of ["1234567890", "42abc", "%230"]) {
     const r = await loc(qs);
     check(`?q=${qs} is a text search (200, no redirect)`, r.status === 200 && !r.location, `${r.status} ${r.location}`);
@@ -186,12 +186,11 @@ try {
   check("public-page settings write needs X-Requested-With", (await fetch(`${base}/api/settings/public-page`, { method: "PUT", headers: { "content-type": "application/json", cookie }, body: "{}" })).status === 403);
   const getPP = async () => (await (await admin("/api/settings/public-page")).json()) as Record<string, unknown>;
   const putPP = (body: unknown) => admin("/api/settings/public-page", { method: "PUT", body: JSON.stringify(body) });
-  const defaults = { title: "", intro: "", density: "comfortable", showAuthor: true, showGame: true, showDate: true, showHeaderImage: true, showAvatar: true, theme: "dark" };
+  const defaults = { title: "", density: "comfortable", showAuthor: true, showGame: true, showDate: true, showHeaderImage: true, showAvatar: true, theme: "dark" };
   check("fresh install returns the defaults", JSON.stringify(await getPP()) === JSON.stringify(defaults), JSON.stringify(await getPP()));
   const before = JSON.stringify(await getPP());
   const bad: [string, unknown][] = [
     ["title of 51 characters", { title: "x".repeat(51) }],
-    ["intro of 301 characters", { intro: "x".repeat(301) }],
     ["density 'x'", { density: "x" }],
     ["theme 'blue'", { theme: "blue" }],
     ["showAuthor 'yes'", { showAuthor: "yes" }],
@@ -208,17 +207,18 @@ try {
   await putPP({ density: "comfortable", theme: "dark", title: "<b>Hi</b>" });
   const titled = await pageWith();
   check("hostile title is escaped in the h1 and the <title>", titled.includes('<h1 class="q-title">&lt;b&gt;Hi&lt;/b&gt;</h1>') && titled.includes("<title>&lt;b&gt;Hi&lt;/b&gt; · ") && !titled.includes("<b>Hi"));
-  await putPP({ title: "", intro: "<img src=x onerror=alert(1)> {cmd} and {cmd}" });
-  const introPage = await pageWith();
-  const how = /<p class="q-how">(.*?)<\/p>/.exec(introPage)?.[1] ?? "";
-  check("hostile intro is escaped; {cmd} becomes the chip, every occurrence", !introPage.includes("<img src=x") && how.includes("&lt;img") && count(how, '<code class="q-cmd">!quote ') === 2, how);
-  await putPP({ intro: "Best moments" });
-  const plainIntro = [await pageWith(), await pageWith(`${P}?q=zzzz`), await pageWith(`${P}?page=1000`)];
-  check("a custom intro without {cmd} shows on list, empty search and empty page", plainIntro.every((h) => h.includes('<p class="q-how">Best moments</p>')));
-  check("the number-miss page never shows an intro", !(await pageWith(`${P}?q=9999`)).includes('class="q-how"'));
-  await putPP({ intro: "Say {cmd} now" });
-  check("an intro with {cmd} needs a quote: hidden on an empty search", !(await pageWith(`${P}?q=zzzz`)).includes('class="q-how"') && (await pageWith()).includes('<p class="q-how">Say <code class="q-cmd">!quote '));
-  await putPP({ intro: "" });
+  await putPP({ title: "" });
+  // `intro` was removed: a legacy PUT body is accepted, the key is ignored, everything else is unchanged.
+  const beforeLegacy = JSON.stringify(await getPP());
+  const legacy = await putPP({ intro: "<img src=x onerror=alert(1)> {cmd}" });
+  const legacyBody = (await legacy.json()) as Record<string, unknown>;
+  check("legacy PUT with intro -> 200, no intro key in the response, other values unchanged", legacy.status === 200 && !("intro" in legacyBody) && JSON.stringify(legacyBody) === beforeLegacy && JSON.stringify(await getPP()) === beforeLegacy, JSON.stringify(legacyBody));
+  const legacyMixed = await putPP({ intro: "Best moments", density: "comfortable", showGame: true });
+  check("legacy intro mixed with real keys: real keys applied, intro dropped", legacyMixed.status === 200 && !("intro" in (await getPP())));
+  const legacyPage = await pageWith();
+  check("the page ignores a legacy intro and shows the fixed line", !legacyPage.includes("Best moments") && !legacyPage.includes("<img src=x") && /<p class="q-how">Type <code class="q-cmd">!quote \d+<\/code> in chat to show a quote\.<\/p>/.test(legacyPage));
+  check("no q-count element on list, empty search, empty page or single quote", (await Promise.all([pageWith(), pageWith(`${P}?q=zzzz`), pageWith(`${P}?page=1000`), pageWith(`${P}/${plain.id}`)])).every((h) => !h.includes("q-count")));
+  check("the fixed line is hidden on an empty search and on the number-miss page", !(await pageWith(`${P}?q=zzzz`)).includes('class="q-how"') && !(await pageWith(`${P}?q=9999`)).includes('class="q-how"'));
   await putPP({ showAuthor: false });
   check("showAuthor false hides authors", !(await pageWith()).includes('class="q-author"'));
   await putPP({ showAuthor: true, showGame: false });
@@ -237,6 +237,89 @@ try {
   check("single quote page: shared markup, one script, two styles", single.ok && singleHtml.includes('class="q-feature-text"') && singleHtml.includes('<h1 class="q-title q-title-sm">Quote #' + plain.id + "</h1>") && count(singleHtml, "<script") === 1 && count(singleHtml, "<style") === 2 && !/ style=/.test(singleHtml));
   check("avatar route answers the page's identical 404 when there is no Twitch profile", stripNonce(await (await pf(`${P}/avatar`)).text()) === offBody && (await status(`${P}/avatar`)) === 404);
   check("page above Quotation's cap still 404s (spec: Differs)", (await status(`${P}?page=1001`)) === 404);
+
+  // Header image: upload (magic bytes, not the client's label), replace, public route, page markup, removal.
+  const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
+  const JPEG = Buffer.from("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=", "base64");
+  const WEBP = Buffer.from("UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==", "base64");
+  const GIF = Buffer.from("R0lGODlhAQABAAAAACw=", "base64");
+  const HDR = `${base}/api/settings/public-page/header`;
+  const NONE = '{"hasHeader":false,"version":null}';
+  const headerFiles = () => readdirSync(dataDir).filter((f) => f.includes("public-header")).sort();
+  const upload = (body: Buffer | string, type: string, extra: Record<string, string> = {}) =>
+    admin("/api/settings/public-page/header", { method: "POST", headers: { "content-type": type, ...extra }, body });
+  const heroImg = (h: string) => /<img class="tip-hero-bg" src="([^"]*)" alt="">/.exec(h)?.[1] ?? null;
+  check("header upload without a session -> 401", (await fetch(HDR, { method: "POST", headers: { "x-requested-with": "quotation", "content-type": "image/png" }, body: PNG })).status === 401);
+  check("header upload without X-Requested-With -> 403", (await fetch(HDR, { method: "POST", headers: { cookie, "content-type": "image/png" }, body: PNG })).status === 403);
+  check("header delete without a session -> 401", (await fetch(HDR, { method: "DELETE", headers: { "x-requested-with": "quotation" } })).status === 401);
+  check("header preview and info need a session", (await fetch(HDR)).status === 401 && (await fetch(`${HDR}-info`)).status === 401);
+  check(
+    "fresh install: no header file, info says none, admin preview 404, public route is the identical 404, page has no hero <img>",
+    headerFiles().length === 0 &&
+      JSON.stringify(await (await admin("/api/settings/public-page/header-info")).json()) === NONE &&
+      (await admin("/api/settings/public-page/header")).status === 404 &&
+      (await status(`${P}/header`)) === 404 &&
+      stripNonce(await (await pf(`${P}/header`)).text()) === offBody &&
+      heroImg(await pageWith()) === null,
+  );
+
+  const up = await upload(PNG, "image/png");
+  const upBody = (await up.json()) as { hasHeader: boolean; version: number };
+  check("PNG upload ok, stored as one public-header.png", up.ok && upBody.hasHeader === true && typeof upBody.version === "number" && headerFiles().join() === "public-header.png", `${up.status} ${headerFiles()}`);
+  const pubHdr = await pf(`${P}/header`);
+  check(
+    "public header route: 200, image/png, exact bytes, nosniff, modest cache, no cookie",
+    pubHdr.status === 200 && pubHdr.headers.get("content-type") === "image/png" && Buffer.from(await pubHdr.arrayBuffer()).equals(PNG) && pubHdr.headers.get("x-content-type-options") === "nosniff" && /max-age=\d+/.test(pubHdr.headers.get("cache-control") ?? "") && pubHdr.headers.getSetCookie().length === 0,
+  );
+  const adminHdr = await admin("/api/settings/public-page/header");
+  check("admin preview serves the stored bytes with the sniffed type", adminHdr.status === 200 && adminHdr.headers.get("content-type") === "image/png" && Buffer.from(await adminHdr.arrayBuffer()).equals(PNG));
+  const withHdr = await pf(P);
+  const withHdrHtml = await withHdr.text();
+  check(
+    "page shows the hero image from /public/quotes/header?v=<mtime>; CSP unchanged",
+    heroImg(withHdrHtml) === `/public/quotes/header?v=${upBody.version}` && withHdr.headers.get("content-security-policy") === expectedCsp(/<style nonce="([^"]+)">/.exec(withHdrHtml)?.[1] ?? ""),
+    String(heroImg(withHdrHtml)),
+  );
+  check("single quote page shows it too", heroImg(await pageWith(`${P}/${plain.id}`)) === `/public/quotes/header?v=${upBody.version}`);
+  await putPP({ showHeaderImage: false });
+  check("showHeaderImage false: no hero image on the page (file kept)", heroImg(await pageWith()) === null && headerFiles().length === 1);
+  await putPP({ showHeaderImage: true });
+  check("showHeaderImage true again: image back", heroImg(await pageWith()) !== null);
+
+  const jp = await upload(JPEG, "image/jpeg");
+  check("JPEG upload ok and replaces the PNG (one file, public type image/jpeg)", jp.ok && headerFiles().join() === "public-header.jpg" && (await pf(`${P}/header`)).headers.get("content-type") === "image/jpeg", String(headerFiles()));
+  const wp = await upload(WEBP, "image/webp");
+  check("WebP upload ok and replaces the JPEG (one file, public type image/webp)", wp.ok && headerFiles().join() === "public-header.webp" && (await pf(`${P}/header`)).headers.get("content-type") === "image/webp", String(headerFiles()));
+
+  const rejects: [string, number, Response][] = [
+    ["SVG (image/svg+xml) -> 415", 415, await upload('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>', "image/svg+xml")],
+    ["GIF (image/gif) -> 415", 415, await upload(GIF, "image/gif")],
+    ["GIF bytes labelled image/png -> 400", 400, await upload(GIF, "image/png")],
+    ["SVG text labelled image/png -> 400", 400, await upload('<svg xmlns="http://www.w3.org/2000/svg"/>', "image/png")],
+    ["plain text labelled image/png -> 400", 400, await upload("this is not an image, just text pretending to be a PNG", "image/png")],
+    ["JSON body -> 415", 415, await upload("{}", "application/json")],
+    ["empty body -> 400", 400, await upload("", "image/png")],
+    ["oversize (2 MB + 1) -> 413", 413, await upload(Buffer.concat([PNG, Buffer.alloc(2 * 1024 * 1024)]), "image/png")],
+  ];
+  for (const [label, want, r] of rejects) check(`header upload: ${label}`, r.status === want, String(r.status));
+  check("rejected uploads leave the last good file alone and no temp files", headerFiles().join() === "public-header.webp", String(headerFiles()));
+  check("exactly 2 MB is accepted", (await upload(Buffer.concat([PNG, Buffer.alloc(2 * 1024 * 1024 - PNG.length)]), "image/png")).ok && headerFiles().join() === "public-header.png");
+  const mislabelled = await upload(JPEG, "image/png");
+  check("a JPEG labelled image/png is stored by its bytes (public type image/jpeg)", mislabelled.ok && headerFiles().join() === "public-header.jpg" && (await pf(`${P}/header`)).headers.get("content-type") === "image/jpeg");
+  const named = await upload(PNG, "image/png", { "content-disposition": 'attachment; filename="../../evil.png"', "x-file-name": "../evil.png" });
+  check("the client's file name is ignored", named.ok && headerFiles().join() === "public-header.png" && !existsSync(path.join(dataDir, "..", "evil.png")) && !existsSync(path.join(dataDir, "evil.png")));
+
+  await admin("/api/settings/integration", { method: "PUT", body: JSON.stringify({ publicPageEnabled: false }) });
+  check("page switched off: header route is the identical 404", (await status(`${P}/header`)) === 404 && stripNonce(await (await pf(`${P}/header`)).text()) === offBody);
+  await admin("/api/settings/integration", { method: "PUT", body: JSON.stringify({ publicPageEnabled: true }) });
+  const del = await admin("/api/settings/public-page/header", { method: "DELETE" });
+  check("header delete ok, file removed, info says none", del.ok && headerFiles().length === 0 && JSON.stringify(await (await admin("/api/settings/public-page/header-info")).json()) === NONE);
+  check(
+    "after removal: public route is the identical 404, the page has no hero <img>, the admin preview 404s",
+    (await status(`${P}/header`)) === 404 && stripNonce(await (await pf(`${P}/header`)).text()) === offBody && heroImg(await pageWith()) === null && (await admin("/api/settings/public-page/header")).status === 404,
+  );
+  check("deleting again is fine (idempotent)", (await admin("/api/settings/public-page/header", { method: "DELETE" })).ok);
+  console.log(`(public requests so far: ${publicHits})`);
 
   // Parameters, paths, methods
   check("page=0, page=1001, page=abc -> 404", (await status(`${P}?page=0`)) === 404 && (await status(`${P}?page=1001`)) === 404 && (await status(`${P}?page=abc`)) === 404);
