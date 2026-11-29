@@ -4,6 +4,8 @@ import { useAuth } from "../../context/AuthContext.js";
 import { IconLogout } from "../../icons.js";
 import { SettingsCard } from "../SettingsCard.js";
 import ThemeTiles from "../ThemeTiles.js";
+import PublicPageAppearance from "../PublicPageAppearance.js";
+import { useIntegration } from "./useIntegration.js";
 
 function PasswordCard() {
   const [currentPassword, setCurrentPassword] = useState("");
@@ -69,15 +71,18 @@ function PasswordCard() {
   );
 }
 
-/** Settings > General: the app's own theme and the WebUI password. */
+/** Settings > General: this app's theme, the public quotes page's look, and the WebUI password. */
 export default function GeneralSettings() {
   const { logout } = useAuth();
+  const integration = useIntegration();
   return (
     <>
-      <SettingsCard title="Appearance" help="Light or dark for this app. The public quotes page has its own theme under Connections">
+      <SettingsCard title="Appearance" help="Light or dark for this app. The public quotes page has its own look below">
         <p className="label">Theme</p>
         <ThemeTiles />
       </SettingsCard>
+
+      <PublicPageAppearance enabled={integration.state?.publicPageEnabled ?? null} publicPath={integration.state?.publicPath ?? "/public/quotes"} />
 
       <PasswordCard />
 

@@ -1391,8 +1391,8 @@ table.data-table {
 
 .theme-tiles {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 200px));
-  gap: var(--space-4);
+  grid-template-columns: repeat(2, minmax(0, 120px));
+  gap: var(--space-3);
 }
 
 .theme-tile {

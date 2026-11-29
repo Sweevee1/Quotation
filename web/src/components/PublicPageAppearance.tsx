@@ -210,7 +210,7 @@ export default function PublicPageAppearance({ enabled, publicPath }: { enabled:
           )}
           {enabled === false && (
             <p className="hint" style={{ margin: 0 }}>
-              The page is switched off. Turn it on in the Public quotes page card above.
+              The page is switched off. Turn it on under Settings, Connections.
             </p>
           )}
 
