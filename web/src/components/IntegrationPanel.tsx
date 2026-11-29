@@ -55,7 +55,7 @@ export default function IntegrationPanel() {
     : "";
 
   return (
-    <div className="panel" style={{ marginTop: 14 }}>
+    <div className="panel">
       <div
         className="panel-header panel-header-toggle"
         onClick={() => setExpanded((v) => !v)}

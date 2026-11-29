@@ -11,7 +11,7 @@ import {
 import { publishEvent } from "../events/bus.js";
 import { connectBot } from "../twitch/chatClient.js";
 import { getSetting } from "../services/settingsService.js";
-import { esc } from "../services/publicQuotesPage.js";
+import { esc } from "../services/quotesPageView.js";
 
 export const twitchOAuthRouter = Router();
 

@@ -9,6 +9,19 @@ import type {
   TwitchSettings,
 } from "@quotation/shared";
 
+/** Appearance of the standalone public quotes page (same rules as the server's validatePublicPage). */
+export interface PublicPageSettings {
+  title: string;
+  intro: string;
+  density: "comfortable" | "compact";
+  showAuthor: boolean;
+  showGame: boolean;
+  showDate: boolean;
+  showHeaderImage: boolean;
+  showAvatar: boolean;
+  theme: "dark" | "light";
+}
+
 /** What the browser actually sends to create a quote — the server fills in `addedBy` itself. */
 interface QuoteCreateInput {
   text: string;
@@ -104,6 +117,12 @@ export const api = {
     request<{ ok: boolean }>("/api/settings/integration", {
       method: "PUT",
       body: JSON.stringify({ publicPageEnabled }),
+    }),
+  getPublicPageSettings: () => request<PublicPageSettings>("/api/settings/public-page"),
+  updatePublicPageSettings: (patch: Partial<PublicPageSettings>) =>
+    request<PublicPageSettings>("/api/settings/public-page", {
+      method: "PUT",
+      body: JSON.stringify(patch),
     }),
   generateApiKey: () => request<{ apiKey: string }>("/api/settings/integration/key", { method: "POST" }),
   revokeApiKey: () => request<{ ok: boolean }>("/api/settings/integration/key", { method: "DELETE" }),

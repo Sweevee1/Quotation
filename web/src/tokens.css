@@ -1,0 +1,165 @@
+/**
+ * Design tokens for the Quotation admin UI.
+ *
+ * Neutrals, spacing, radii, motion and focus values are the SweevElements dashboard's, so the two
+ * apps read as one family. The accent is green instead of blue so Quotation stays its own app.
+ * Contrast notes use measured values: --accent-on on --accent is >= 4.5:1 in both themes
+ * (dark label on the bright dark-theme green, white label on the deeper light-theme green).
+ */
+
+:root,
+.theme-scope-dark {
+  color-scheme: dark;
+
+  /* ---- Neutrals (cool grey, same as SweevElements) ---- */
+  --bg-sunken: #15191F;       /* sidebar, log wells, deepest surface */
+  --bg-base: #23242A;         /* page background, field fill */
+  --surface: #323741;         /* cards */
+  --raised: #2A2D35;          /* hover state, raised panels */
+  --border: #474D54;          /* container edge */
+  --border-strong: #4C5158;   /* input borders */
+  --divider: #3C424B;         /* quiet inner dividers inside cards and tables */
+
+  --text-muted: #A0A5BA;
+  --text-secondary: #C2C7D3;
+  --text-primary: #FFFFFF;
+
+  /* ---- Accent (green) ---- */
+  --accent: #22C55E;
+  --accent-hover: #4ADE80;
+  --accent-active: #16A34A;
+  --accent-dim: #1D4A33;       /* soft selected tint: active nav pill, tinted badges */
+  --accent-text: #4ADE80;      /* accent as text or focus ring on dark surfaces */
+  --nav-active-text: #FFFFFF;  /* label/icon on the --accent-dim active nav pill */
+  --accent-on: #052E16;        /* label on --accent fills, 8.7:1 */
+  --accent-rgb: 34, 197, 94;   /* for rgba(var(--accent-rgb), alpha) tints */
+
+  /* ---- Semantics ---- */
+  --success: #4ADE80;
+  --warning: #F2C14E;
+  --warning-rgb: 242, 193, 78;
+  --danger: #FF5C4D;
+  --danger-text: #FF8A7A;
+  --danger-dim: #3A1514;
+  --danger-on: #2B0A07;        /* label on solid --danger, 6.5:1 */
+  --danger-rgb: 255, 92, 77;
+
+  /* ---- Spacing (4px base) ---- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* ---- Type ---- */
+  --font-ui: 'Inter', 'Segoe UI', -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Consolas', 'SFMono-Regular', Menlo, monospace;
+  --text-2xs: 10px;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-base: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+
+  /* ---- Radii ---- */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+  --radius-field: 10px;
+  --radius-card: 16px;
+
+  /* ---- Control sizing ---- */
+  --control-h: 40px;
+  --control-h-sm: 32px;
+  --touch: 44px;
+
+  /* ---- Elevation ---- */
+  --shadow-sm: 0 2px 6px rgba(0,0,0,0.35);
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.5);
+  --shadow-lg: 0 12px 40px rgba(0,0,0,0.6);
+  --shadow-switch-thumb: 0 1px 3px rgba(0,0,0,.4);
+
+  /* ---- Motion ---- */
+  --motion-fast: 100ms ease;
+  --motion-base: 150ms ease;
+  --motion-slow: 250ms ease;
+  --motion-popover-in: 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --motion-modal: 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --motion-standard-ease: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* ---- Focus: inset rings, drawn inside the control so overflow ancestors can't clip them ---- */
+  --focus-ring: inset 0 0 0 2px var(--accent-text);
+  --focus-ring-underline: inset 0 -2px 0 0 var(--accent-text);
+  --focus-ring-tight-gap: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent-text);
+  /* Two-tone inset ring for accent/danger-filled controls: inner line contrasts with the fill, outer with the surround. */
+  --focus-ring-filled: inset 0 0 0 2px var(--text-primary), inset 0 0 0 4px var(--accent-on);
+
+  /* ---- Overlay tints ---- */
+  --overlay-hover: rgba(255,255,255,0.05);
+  --overlay-active: rgba(255,255,255,0.09);
+  --overlay-border-soft: rgba(255,255,255,0.18);
+
+  /* ---- Scrims ---- */
+  --scrim-modal: rgba(0,0,0,0.8);
+
+  /* ---- Controls ---- */
+  --switch-off: #5C626C;
+  --switch-thumb: #FFFFFF;
+  --selection: rgba(34, 197, 94, 0.35);
+}
+
+/* ---- Light theme: cool paper surfaces, near-black type, deeper green so text keeps >= 4.5:1 ---- */
+:root[data-theme='light'],
+.theme-scope-light {
+  color-scheme: light;
+
+  --bg-sunken: #F5F7FB;
+  --bg-base: #F5F7FB;
+  --surface: #FFFFFF;
+  --raised: #EEF2F6;
+  --border: #B6BAC8;
+  --border-strong: #B9C0C9;
+  --divider: #E8ECF1;
+
+  --text-muted: #67688A;
+  --text-secondary: #414960;
+  --text-primary: #1E2523;
+
+  --accent: #15803D;
+  --accent-hover: #166534;
+  --accent-active: #14532D;
+  --accent-dim: #DCFCE7;
+  --accent-text: #15803D;
+  --nav-active-text: #166534;
+  --accent-on: #FFFFFF;        /* 5.0:1 on --accent */
+  --accent-rgb: 21, 128, 61;
+
+  --success: #0B6B34;
+  --warning: #7A5800;
+  --warning-rgb: 122, 88, 0;
+  --danger: #B42318;
+  --danger-text: #A52F38;
+  --danger-dim: #FBDFE1;
+  --danger-on: #FFFFFF;
+  --danger-rgb: 180, 35, 24;
+
+  --shadow-sm: 0 2px 6px rgba(0,0,0,0.10);
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.14);
+  --shadow-lg: 0 12px 40px rgba(0,0,0,0.18);
+  --shadow-switch-thumb: 0 1px 3px rgba(0,0,0,.25);
+
+  --overlay-hover: rgba(13,12,34,0.04);
+  --overlay-active: rgba(13,12,34,0.07);
+  --overlay-border-soft: rgba(13,12,34,0.16);
+
+  --switch-off: #7D869A;
+  --selection: rgba(21, 128, 61, 0.25);
+}

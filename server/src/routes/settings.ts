@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
+import { getPublicPageSettings, updatePublicPageSettings } from "../services/publicPageSettings.js";
 import {
   hasApiKey,
   isPublicPageEnabled,
@@ -151,5 +152,27 @@ settingsRouter.delete(
   asyncHandler(async (_req, res) => {
     await revokeApiKey();
     res.json({ ok: true });
+  }),
+);
+
+// --- Appearance of the standalone public quotes page (title, intro, density, what each quote shows, theme) ---
+
+settingsRouter.get(
+  "/public-page",
+  asyncHandler(async (_req, res) => {
+    res.json(await getPublicPageSettings());
+  }),
+);
+
+/** Partial update: unknown keys and invalid values are a 400 with the reason and nothing is written. */
+settingsRouter.put(
+  "/public-page",
+  asyncHandler(async (req, res) => {
+    const saved = await updatePublicPageSettings(req.body);
+    if (typeof saved === "string") {
+      res.status(400).json({ error: saved });
+      return;
+    }
+    res.json(saved);
   }),
 );

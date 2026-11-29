@@ -139,7 +139,7 @@ export default function BackupsPage() {
             {backups.length} of 7 backup{backups.length === 1 ? "" : "s"}
           </span>
           <div className="toolbar">
-            <button className="icon-btn" title="Import backup from JSON" onClick={handleImportClick}>
+            <button className="icon-btn" title="Import backup from JSON" aria-label="Import backup from JSON" onClick={handleImportClick}>
               <IconUpload />
             </button>
             <input
@@ -157,31 +157,31 @@ export default function BackupsPage() {
           </div>
         </div>
 
-        <p className="hint" style={{ padding: "10px 14px 0" }}>
+        <p className="hint panel-note">
           A backup is created automatically every time your stream goes live. One is also created right
           before you restore a backup, so you can always undo a restore if you change your mind.
         </p>
 
         {error && (
-          <p className="error-text" style={{ padding: "10px 14px 0" }}>
+          <p className="error-text panel-note">
             {error}
           </p>
         )}
         {message && (
-          <p className="hint" style={{ padding: "10px 14px 0" }}>
+          <p className="hint panel-note">
             {message}
           </p>
         )}
 
         <div className="table-wrap">
-          <table className="data-table">
+          <table className="data-table data-table--backups">
             <thead>
               <tr>
                 <th style={{ width: 180 }}>Date</th>
                 <th style={{ width: 190 }}>Trigger</th>
                 <th style={{ width: 100 }}>Quotes</th>
                 <th />
-                <th style={{ width: 90 }} />
+                <th style={{ width: 108 }} />
               </tr>
             </thead>
             <tbody>
@@ -194,20 +194,21 @@ export default function BackupsPage() {
                 </tr>
               )}
               {backups.map((b) => (
-                <tr key={b.id}>
-                  <td className="col-meta">{new Date(b.createdAt).toLocaleString()}</td>
-                  <td>
+                <tr key={b.id} className="backup-row">
+                  <td className="col-meta col-date">{new Date(b.createdAt).toLocaleString()}</td>
+                  <td className="col-trigger">
                     <TriggerBadge trigger={b.trigger} />
                   </td>
-                  <td className="col-meta">{b.quoteCount}</td>
-                  <td />
+                  <td className="col-meta col-count">{b.quoteCount} quotes</td>
+                  <td className="col-spacer" />
                   <td className="col-actions">
-                    <button className="icon-btn" title="Download" onClick={() => handleDownload(b.id)}>
+                    <button className="icon-btn" title="Download" aria-label="Download backup" onClick={() => handleDownload(b.id)}>
                       <IconDownload />
                     </button>
                     <button
                       className="icon-btn accent"
                       title="Restore"
+                      aria-label="Restore backup"
                       onClick={() => setRestoreTarget({ kind: "existing", backup: b })}
                     >
                       <IconRotateCcw />

@@ -3,6 +3,10 @@ import { ROLES, type CommandConfig, type CommandName, type Role, type TwitchSett
 import { api } from "../api/client.js";
 import { IconChevronDown } from "../icons.js";
 import IntegrationPanel from "../components/IntegrationPanel.js";
+import PublicPageAppearance from "../components/PublicPageAppearance.js";
+import ThemeTiles from "../components/ThemeTiles.js";
+import { useAuth } from "../context/AuthContext.js";
+import { IconLogout } from "../icons.js";
 
 function CommandRow({ config, onSave }: { config: CommandConfig; onSave: (name: CommandName, patch: Partial<CommandConfig>) => Promise<void> }) {
   const [expanded, setExpanded] = useState(false);
@@ -149,6 +153,7 @@ function CommandRow({ config, onSave }: { config: CommandConfig; onSave: (name: 
 }
 
 export default function SettingsPage() {
+  const { logout } = useAuth();
   const [twitch, setTwitch] = useState<TwitchSettings | null>(null);
   const [channel, setChannel] = useState("");
   const [clientId, setClientId] = useState("");
@@ -230,18 +235,25 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      <div className="page-header" style={{ marginBottom: 10 }}>
-        <div>
-          <h1 style={{ fontSize: 14 }}>Commands</h1>
+      <div className="panel">
+        <div className="panel-header">
+          <span className="panel-title">Appearance</span>
+        </div>
+        <div className="panel-body">
+          <p className="label">Theme</p>
+          <ThemeTiles />
+          <p className="hint">Saved in this browser only.</p>
         </div>
       </div>
+
+      <h2 className="section-title">Commands</h2>
       <div className="stack">
         {commands.map((c) => (
           <CommandRow key={c.commandName} config={c} onSave={handleSaveCommand} />
         ))}
       </div>
 
-      <div className="panel" style={{ marginTop: 26 }}>
+      <div className="panel">
         <div
           className="panel-header panel-header-toggle"
           onClick={() => setTwitchExpanded((v) => !v)}
@@ -354,7 +366,9 @@ export default function SettingsPage() {
 
       <IntegrationPanel />
 
-      <div className="panel" style={{ marginTop: 14 }}>
+      <PublicPageAppearance />
+
+      <div className="panel">
         <div
           className="panel-header panel-header-toggle"
           onClick={() => setPasswordExpanded((v) => !v)}
@@ -407,6 +421,15 @@ export default function SettingsPage() {
           </form>
         </div>
         )}
+      </div>
+
+      <div className="panel only-phone">
+        <div className="panel-body">
+          <button type="button" className="btn" onClick={() => logout()} style={{ width: "100%" }}>
+            <IconLogout />
+            Log out
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Quote } from "@quotation/shared";
 import { api } from "../api/client.js";
 import ConfirmDialog from "../components/ConfirmDialog.js";
+import { staggerRows } from "../motion.js";
 import {
   IconChevronLeft,
   IconChevronRight,
@@ -93,7 +94,7 @@ function QuoteForm({
           />
         </div>
       </div>
-      <div className="row" style={{ marginTop: 12 }}>
+      <div className="inline-form-actions">
         <button className="btn btn-primary" onClick={onSave} disabled={saving || !values.text.trim()}>
           {saving ? "Saving…" : saveLabel}
         </button>
@@ -127,10 +128,20 @@ export default function QuotesPage() {
   const [deleteTarget, setDeleteTarget] = useState<Quote | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  // Rows stagger in when a different result set arrives (first load, new search, new page), not after an edit or delete.
+  const tbodyRef = useRef<HTMLTableSectionElement>(null);
+  const lastKey = useRef("");
+  const animateNext = useRef(false);
+
   const load = useCallback(() => {
+    const key = `${search}|${page}`;
     api
       .listQuotes({ search: search || undefined, page, pageSize: PAGE_SIZE })
       .then((r) => {
+        if (key !== lastKey.current) {
+          lastKey.current = key;
+          animateNext.current = true;
+        }
         setItems(r.items);
         setTotal(r.total);
         setError(null);
@@ -141,6 +152,12 @@ export default function QuotesPage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  useLayoutEffect(() => {
+    if (!animateNext.current || items.length === 0) return;
+    animateNext.current = false;
+    if (tbodyRef.current) staggerRows(tbodyRef.current.querySelectorAll("tr.quote-row"));
+  }, [items]);
 
   function handleSearchSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -280,10 +297,10 @@ export default function QuotesPage() {
             {total} quote{total === 1 ? "" : "s"}
           </span>
           <div className="toolbar">
-            <button className="icon-btn" title="Export quotes as JSON" onClick={handleExport}>
+            <button className="icon-btn" title="Export quotes as JSON" aria-label="Export quotes as JSON" onClick={handleExport}>
               <IconDownload />
             </button>
-            <button className="icon-btn" title="Import quotes from JSON" onClick={handleImportClick} disabled={importBusy}>
+            <button className="icon-btn" title="Import quotes from JSON" aria-label="Import quotes from JSON" onClick={handleImportClick} disabled={importBusy}>
               <IconUpload />
             </button>
             <input
@@ -308,11 +325,13 @@ export default function QuotesPage() {
           <form className="search-group" onSubmit={handleSearchSubmit}>
             <input
               className="input"
+              type="search"
+              aria-label="Search quotes or authors"
               placeholder="Search quotes or authors…"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
             />
-            <button type="submit" className="search-btn" title="Search">
+            <button type="submit" className="search-btn" title="Search" aria-label="Search">
               <IconSearch style={{ width: 14, height: 14 }} />
             </button>
           </form>
@@ -330,18 +349,18 @@ export default function QuotesPage() {
         )}
 
         {error && (
-          <p className="error-text" style={{ padding: "10px 14px 0" }}>
+          <p className="error-text panel-note">
             {error}
           </p>
         )}
         {importMsg && (
-          <p className="hint" style={{ padding: "10px 14px 0" }}>
+          <p className="hint panel-note">
             {importMsg}
           </p>
         )}
 
         <div className="table-wrap">
-          <table className="data-table">
+          <table className="data-table data-table--quotes">
             <thead>
               <tr>
                 <th style={{ width: 56 }}>ID</th>
@@ -349,10 +368,10 @@ export default function QuotesPage() {
                 <th style={{ width: 140 }}>Author</th>
                 <th style={{ width: 140 }}>Game</th>
                 <th style={{ width: 110 }}>Date</th>
-                <th style={{ width: 76 }} />
+                <th style={{ width: 108 }} />
               </tr>
             </thead>
-            <tbody>
+            <tbody ref={tbodyRef}>
               {items.length === 0 && (
                 <tr className="empty-row">
                   <td colSpan={6}>
@@ -362,7 +381,7 @@ export default function QuotesPage() {
               )}
               {items.map((q) =>
                 editingId === q.id ? (
-                  <tr key={q.id}>
+                  <tr key={q.id} className="edit-row">
                     <td colSpan={6} style={{ padding: 0 }}>
                       <QuoteForm
                         values={editValues}
@@ -375,17 +394,17 @@ export default function QuotesPage() {
                     </td>
                   </tr>
                 ) : (
-                  <tr key={q.id}>
+                  <tr key={q.id} className="quote-row">
                     <td className="col-id">#{q.id}</td>
                     <td className="quote-text-cell">{q.text}</td>
-                    <td className="col-meta">{q.author}</td>
-                    <td className="col-meta">{q.game || "—"}</td>
-                    <td className="col-meta">{new Date(q.createdAt).toLocaleDateString()}</td>
+                    <td className="col-meta col-author">{q.author}</td>
+                    <td className="col-meta col-game">{q.game || "—"}</td>
+                    <td className="col-meta col-date">{new Date(q.createdAt).toLocaleDateString()}</td>
                     <td className="col-actions">
-                      <button className="icon-btn" title="Edit" onClick={() => startEdit(q)}>
+                      <button className="icon-btn" title="Edit" aria-label={`Edit quote #${q.id}`} onClick={() => startEdit(q)}>
                         <IconEdit />
                       </button>
-                      <button className="icon-btn danger" title="Delete" onClick={() => setDeleteTarget(q)}>
+                      <button className="icon-btn danger" title="Delete" aria-label={`Delete quote #${q.id}`} onClick={() => setDeleteTarget(q)}>
                         <IconTrash />
                       </button>
                     </td>
@@ -396,15 +415,15 @@ export default function QuotesPage() {
           </table>
         </div>
 
-        <div className="table-footer table-footer-end">
+        <div className="table-footer">
           <div className="pagination">
-            <button className="page-btn" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+            <button className="page-btn" aria-label="Previous page" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
               <IconChevronLeft style={{ width: 13, height: 13 }} />
             </button>
             <span>
               Page {page} / {totalPages}
             </span>
-            <button className="page-btn" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
+            <button className="page-btn" aria-label="Next page" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
               <IconChevronRight style={{ width: 13, height: 13 }} />
             </button>
           </div>

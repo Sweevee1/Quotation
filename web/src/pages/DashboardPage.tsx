@@ -129,7 +129,7 @@ export default function DashboardPage() {
               profileImageUrl={profiles?.bot?.profileImageUrl ?? null}
               placeholder={authorized ? "Loading…" : "Not authorized"}
               action={
-                <button className="btn btn-ghost" onClick={handleConnectTwitch} disabled={oauthBusy}>
+                <button className="btn" onClick={handleConnectTwitch} disabled={oauthBusy}>
                   {oauthBusy ? "Waiting for Twitch…" : authorized ? "Re-authorize" : "Connect with Twitch"}
                 </button>
               }
