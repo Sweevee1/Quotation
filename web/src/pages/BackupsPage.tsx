@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { BackupTrigger, QuoteBackupSummary } from "@quotation/shared";
 import { api, type QuoteImportItem } from "../api/client.js";
 import ConfirmDialog from "../components/ConfirmDialog.js";
-import { useHeld } from "../components/useHeld.js";
 import { IconDownload, IconPlus, IconRotateCcw, IconUpload } from "../icons.js";
 
 const TRIGGER_LABELS: Record<BackupTrigger, string> = {
@@ -30,7 +29,6 @@ export default function BackupsPage() {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [restoreTarget, setRestoreTarget] = useState<RestoreTarget | null>(null);
-  const { held: heldRestore, open: restoreOpen } = useHeld(restoreTarget);
   const [restoring, setRestoring] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -131,7 +129,7 @@ export default function BackupsPage() {
       <div className="page-header">
         <div>
           <h1>Backups</h1>
-          <p>Saved copies of your quotes that you can restore later. Only the 7 most recent are kept, so the oldest one is removed automatically each time a new backup is made.</p>
+          <p>Max of 7 backups. Oldest is removed automatically.</p>
         </div>
       </div>
 
@@ -160,8 +158,8 @@ export default function BackupsPage() {
         </div>
 
         <p className="hint panel-note">
-          A backup is created automatically every time your stream goes live. One is also created right
-          before you restore a backup, so you can always undo a restore if you change your mind.
+          Backup is made automatically every time you go live, and right before you restore from a backup,
+          allowing you to undo a restore if needed.
         </p>
 
         {error && (
@@ -187,14 +185,6 @@ export default function BackupsPage() {
               </tr>
             </thead>
             <tbody>
-              {!loading && backups.length === 0 && (
-                <tr className="empty-row">
-                  <td colSpan={5}>
-                    No backups yet. Click "Manual Backup" above to create one now, or one will be created
-                    automatically the next time you go live.
-                  </td>
-                </tr>
-              )}
               {backups.map((b) => (
                 <tr key={b.id} className="backup-row">
                   <td className="col-meta col-date">{new Date(b.createdAt).toLocaleString()}</td>
@@ -223,15 +213,14 @@ export default function BackupsPage() {
         </div>
       </div>
 
-      {heldRestore && (
+      {restoreTarget && (
         <ConfirmDialog
-          open={restoreOpen}
           title="Restore this backup?"
           message={
-            heldRestore.kind === "import"
-              ? `This will replace all of your current quotes with the ${heldRestore.quoteCount} quotes from the imported file. Your current quotes will be saved as an Automated Backup first, so you can undo this afterward if needed.`
-              : `This will replace all of your current quotes with the ${heldRestore.backup.quoteCount} quotes from the backup made on ${new Date(
-                  heldRestore.backup.createdAt,
+            restoreTarget.kind === "import"
+              ? `This will replace all of your current quotes with the ${restoreTarget.quoteCount} quotes from the imported file. Your current quotes will be saved as an Automated Backup first, so you can undo this afterward if needed.`
+              : `This will replace all of your current quotes with the ${restoreTarget.backup.quoteCount} quotes from the backup made on ${new Date(
+                  restoreTarget.backup.createdAt,
                 ).toLocaleString()}. Your current quotes will be saved as a new backup first, so you can undo this afterward if needed.`
           }
           confirmLabel="Restore Backup"

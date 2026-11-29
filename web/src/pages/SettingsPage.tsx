@@ -243,7 +243,6 @@ export default function SettingsPage() {
         <div className="panel-body">
           <p className="label">Theme</p>
           <ThemeTiles />
-          <p className="hint">Saved in this browser only.</p>
         </div>
       </div>
 

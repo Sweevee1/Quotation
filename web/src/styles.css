@@ -117,16 +117,6 @@ input[type="checkbox"]:focus-visible {
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-@keyframes qt-backdrop-out {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
-
-@keyframes qt-dialog-out {
-  from { opacity: 1; transform: translateY(0) scale(1); }
-  to { opacity: 0; transform: translateY(6px) scale(0.99); }
-}
-
 /* Page switch: opacity only. The wrapper can hold fixed-position dialogs, so no transform, and no fill-mode
    so no animation (and no stacking context) lingers once it has finished. */
 @keyframes qt-page-in {
@@ -253,7 +243,7 @@ button:not(:disabled):active,
   border: 0;
   border-radius: var(--radius-pill);
   background: transparent;
-  color: var(--text-secondary);
+  color: var(--text-primary);
   font-size: var(--text-md);
   font-weight: 500;
   text-decoration: none;
@@ -270,7 +260,7 @@ button:not(:disabled):active,
 .nav-item.active {
   background: var(--accent-dim);
   color: var(--nav-active-text);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .nav-icon {
@@ -497,6 +487,12 @@ button:not(:disabled):active,
 
 .panel-header-toggle:hover {
   background: var(--overlay-hover);
+}
+
+/* A full-width header shouldn't shrink on press: scaling pulls it in from the panel's edges and leaves gaps
+   on both sides. Keep the hover tint instead. */
+.panel-header-toggle:active {
+  transform: none;
 }
 
 .panel-header-toggle[aria-expanded="false"] {
@@ -1324,11 +1320,6 @@ table.data-table {
   animation: qt-backdrop-in var(--motion-modal) both;
 }
 
-.modal-overlay.modal-closing {
-  animation-name: qt-backdrop-out;
-  pointer-events: none;
-}
-
 .modal-card {
   width: 100%;
   max-width: 420px;
@@ -1338,10 +1329,6 @@ table.data-table {
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-lg);
   animation: qt-dialog-in var(--motion-modal) both;
-}
-
-.modal-closing .modal-card {
-  animation-name: qt-dialog-out;
 }
 
 .modal-icon {
@@ -1527,10 +1514,7 @@ table.data-table {
     from { opacity: 0; }
     to { opacity: 1; }
   }
-  @keyframes qt-dialog-out {
-    from { opacity: 1; }
-    to { opacity: 0; }
-  }
+  .collapse-toggle svg,
   .collapse,
   .collapse.open {
     transition-duration: 0s !important;

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Quote } from "@quotation/shared";
 import { api } from "../api/client.js";
 import ConfirmDialog from "../components/ConfirmDialog.js";
-import { useHeld } from "../components/useHeld.js";
 import {
   IconChevronLeft,
   IconChevronRight,
@@ -127,7 +126,6 @@ export default function QuotesPage() {
 
   const [deleteTarget, setDeleteTarget] = useState<Quote | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const { held: heldDelete, open: deleteOpen } = useHeld(deleteTarget);
 
   // Rows fade in (CSS .row-in, staggered) when a different result set arrives (first load, new search, new page),
   // not after an edit or delete. The tbody remounts per result set; the class is dropped once the fade is done so an
@@ -438,11 +436,10 @@ export default function QuotesPage() {
         </div>
       </div>
 
-      {heldDelete && (
+      {deleteTarget && (
         <ConfirmDialog
-          open={deleteOpen}
           title="Delete this quote?"
-          message={`#${heldDelete.id}: "${heldDelete.text.length > 120 ? `${heldDelete.text.slice(0, 120)}…` : heldDelete.text}" — this can't be undone.`}
+          message={`#${deleteTarget.id}: "${deleteTarget.text.length > 120 ? `${deleteTarget.text.slice(0, 120)}…` : deleteTarget.text}" — this can't be undone.`}
           confirmLabel="Delete quote"
           busy={deleting}
           onConfirm={handleConfirmDelete}

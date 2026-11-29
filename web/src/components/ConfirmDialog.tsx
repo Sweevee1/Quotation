@@ -9,7 +9,6 @@ export default function ConfirmDialog({
   onConfirm,
   onCancel,
   busy,
-  open = true,
 }: {
   title: string;
   message: string;
@@ -18,15 +17,12 @@ export default function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
   busy?: boolean;
-  /** False while the parent keeps the dialog mounted for its exit animation (see useHeld). */
-  open?: boolean;
 }) {
   const titleId = useId();
   const cardRef = useRef<HTMLDivElement>(null);
 
   // Escape cancels; Tab stays inside the dialog.
   useEffect(() => {
-    if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
@@ -48,16 +44,15 @@ export default function ConfirmDialog({
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [onCancel, open]);
+  }, [onCancel]);
 
   return (
-    <div className={`modal-overlay${open ? "" : " modal-closing"}`} onClick={open ? onCancel : undefined}>
+    <div className="modal-overlay" onClick={onCancel}>
       <div
         className="modal-card"
         ref={cardRef}
         role="dialog"
         aria-modal="true"
-        aria-hidden={open ? undefined : true}
         aria-labelledby={titleId}
         onClick={(e) => e.stopPropagation()}
       >

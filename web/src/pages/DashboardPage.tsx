@@ -103,7 +103,6 @@ export default function DashboardPage() {
       <div className="page-header">
         <div>
           <h1>Dashboard</h1>
-          <p>Bot status and recent chat command activity.</p>
         </div>
         <span className="pill">
           <span className={`status-dot ${status?.status ?? ""}`} />
@@ -155,7 +154,7 @@ export default function DashboardPage() {
           <span className="panel-title">Live activity</span>
         </div>
         <div className="log">
-          {events.length === 0 && <div className="log-empty">Nothing yet — activity will appear here.</div>}
+          {events.length === 0 && <div className="log-empty">Nothing yet.</div>}
           {events.map((e, i) => (
             <div className="log-entry" key={`${e.timestamp}-${i}`}>
               <span className="log-time">{new Date(e.timestamp).toLocaleTimeString()}</span>
