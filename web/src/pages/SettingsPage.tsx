@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { ROLES, type CommandConfig, type CommandName, type Role, type TwitchSettings } from "@quotation/shared";
 import { api } from "../api/client.js";
 import { IconChevronDown } from "../icons.js";
+import Collapse from "../components/Collapse.js";
 import IntegrationPanel from "../components/IntegrationPanel.js";
 import PublicPageAppearance from "../components/PublicPageAppearance.js";
 import ThemeTiles from "../components/ThemeTiles.js";
@@ -85,7 +86,7 @@ function CommandRow({ config, onSave }: { config: CommandConfig; onSave: (name: 
         </div>
       </div>
 
-      {expanded && (
+      <Collapse open={expanded}>
       <div className="panel-body">
         <div className="grid-2">
           <div>
@@ -147,7 +148,7 @@ function CommandRow({ config, onSave }: { config: CommandConfig; onSave: (name: 
           <input className="input" value={errorTemplate} onChange={(e) => setErrorTemplate(e.target.value)} />
         </div>
       </div>
-      )}
+      </Collapse>
     </div>
   );
 }
@@ -283,7 +284,7 @@ export default function SettingsPage() {
             </button>
           </div>
         </div>
-        {twitchExpanded && (
+        <Collapse open={twitchExpanded}>
         <div className="panel-body">
           <form className="stack" onSubmit={handleSaveTwitch}>
             <div className="grid-2">
@@ -361,7 +362,7 @@ export default function SettingsPage() {
             </div>
           </form>
         </div>
-        )}
+        </Collapse>
       </div>
 
       <IntegrationPanel />
@@ -391,7 +392,7 @@ export default function SettingsPage() {
             <IconChevronDown />
           </button>
         </div>
-        {passwordExpanded && (
+        <Collapse open={passwordExpanded}>
         <div className="panel-body">
           <form className="stack" onSubmit={handleChangePassword}>
             <div>
@@ -420,7 +421,7 @@ export default function SettingsPage() {
             </button>
           </form>
         </div>
-        )}
+        </Collapse>
       </div>
 
       <div className="panel only-phone">

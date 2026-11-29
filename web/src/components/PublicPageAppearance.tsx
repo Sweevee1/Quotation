@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { api, type PublicPageSettings } from "../api/client.js";
 import { IconChevronDown } from "../icons.js";
+import Collapse from "./Collapse.js";
 
 const TITLE_MAX = 50;
 const HEADER_TYPES = ["image/png", "image/jpeg", "image/webp"];
@@ -223,7 +224,7 @@ export default function PublicPageAppearance() {
           </button>
         </div>
       </div>
-      {expanded && (
+      <Collapse open={expanded}>
         <div className="panel-body">
           {loadError && (
             <div className="stack">
@@ -394,7 +395,7 @@ export default function PublicPageAppearance() {
             </div>
           )}
         </div>
-      )}
+      </Collapse>
     </div>
   );
 }

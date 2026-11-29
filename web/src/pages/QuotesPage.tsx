@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Quote } from "@quotation/shared";
 import { api } from "../api/client.js";
 import ConfirmDialog from "../components/ConfirmDialog.js";
-import { staggerRows } from "../motion.js";
+import { useHeld } from "../components/useHeld.js";
 import {
   IconChevronLeft,
   IconChevronRight,
@@ -127,11 +127,14 @@ export default function QuotesPage() {
 
   const [deleteTarget, setDeleteTarget] = useState<Quote | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const { held: heldDelete, open: deleteOpen } = useHeld(deleteTarget);
 
-  // Rows stagger in when a different result set arrives (first load, new search, new page), not after an edit or delete.
-  const tbodyRef = useRef<HTMLTableSectionElement>(null);
+  // Rows fade in (CSS .row-in, staggered) when a different result set arrives (first load, new search, new page),
+  // not after an edit or delete. The tbody remounts per result set; the class is dropped once the fade is done so an
+  // edit-row toggle never replays it.
   const lastKey = useRef("");
-  const animateNext = useRef(false);
+  const [rowsKey, setRowsKey] = useState(0);
+  const [rowsAnimate, setRowsAnimate] = useState(false);
 
   const load = useCallback(() => {
     const key = `${search}|${page}`;
@@ -140,7 +143,8 @@ export default function QuotesPage() {
       .then((r) => {
         if (key !== lastKey.current) {
           lastKey.current = key;
-          animateNext.current = true;
+          setRowsKey((k) => k + 1);
+          setRowsAnimate(true);
         }
         setItems(r.items);
         setTotal(r.total);
@@ -153,11 +157,11 @@ export default function QuotesPage() {
     load();
   }, [load]);
 
-  useLayoutEffect(() => {
-    if (!animateNext.current || items.length === 0) return;
-    animateNext.current = false;
-    if (tbodyRef.current) staggerRows(tbodyRef.current.querySelectorAll("tr.quote-row"));
-  }, [items]);
+  useEffect(() => {
+    if (!rowsAnimate) return;
+    const t = window.setTimeout(() => setRowsAnimate(false), 700);
+    return () => window.clearTimeout(t);
+  }, [rowsAnimate, rowsKey]);
 
   function handleSearchSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -371,7 +375,7 @@ export default function QuotesPage() {
                 <th style={{ width: 108 }} />
               </tr>
             </thead>
-            <tbody ref={tbodyRef}>
+            <tbody key={rowsKey}>
               {items.length === 0 && (
                 <tr className="empty-row">
                   <td colSpan={6}>
@@ -379,7 +383,7 @@ export default function QuotesPage() {
                   </td>
                 </tr>
               )}
-              {items.map((q) =>
+              {items.map((q, i) =>
                 editingId === q.id ? (
                   <tr key={q.id} className="edit-row">
                     <td colSpan={6} style={{ padding: 0 }}>
@@ -394,7 +398,11 @@ export default function QuotesPage() {
                     </td>
                   </tr>
                 ) : (
-                  <tr key={q.id} className="quote-row">
+                  <tr
+                    key={q.id}
+                    className={`quote-row${rowsAnimate ? " row-in" : ""}`}
+                    style={rowsAnimate ? ({ "--row-i": Math.min(i, 8) } as React.CSSProperties) : undefined}
+                  >
                     <td className="col-id">#{q.id}</td>
                     <td className="quote-text-cell">{q.text}</td>
                     <td className="col-meta col-author">{q.author}</td>
@@ -430,10 +438,11 @@ export default function QuotesPage() {
         </div>
       </div>
 
-      {deleteTarget && (
+      {heldDelete && (
         <ConfirmDialog
+          open={deleteOpen}
           title="Delete this quote?"
-          message={`#${deleteTarget.id}: "${deleteTarget.text.length > 120 ? `${deleteTarget.text.slice(0, 120)}…` : deleteTarget.text}" — this can't be undone.`}
+          message={`#${heldDelete.id}: "${heldDelete.text.length > 120 ? `${heldDelete.text.slice(0, 120)}…` : heldDelete.text}" — this can't be undone.`}
           confirmLabel="Delete quote"
           busy={deleting}
           onConfirm={handleConfirmDelete}

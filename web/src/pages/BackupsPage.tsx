@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { BackupTrigger, QuoteBackupSummary } from "@quotation/shared";
 import { api, type QuoteImportItem } from "../api/client.js";
 import ConfirmDialog from "../components/ConfirmDialog.js";
+import { useHeld } from "../components/useHeld.js";
 import { IconDownload, IconPlus, IconRotateCcw, IconUpload } from "../icons.js";
 
 const TRIGGER_LABELS: Record<BackupTrigger, string> = {
@@ -29,6 +30,7 @@ export default function BackupsPage() {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [restoreTarget, setRestoreTarget] = useState<RestoreTarget | null>(null);
+  const { held: heldRestore, open: restoreOpen } = useHeld(restoreTarget);
   const [restoring, setRestoring] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -221,14 +223,15 @@ export default function BackupsPage() {
         </div>
       </div>
 
-      {restoreTarget && (
+      {heldRestore && (
         <ConfirmDialog
+          open={restoreOpen}
           title="Restore this backup?"
           message={
-            restoreTarget.kind === "import"
-              ? `This will replace all of your current quotes with the ${restoreTarget.quoteCount} quotes from the imported file. Your current quotes will be saved as an Automated Backup first, so you can undo this afterward if needed.`
-              : `This will replace all of your current quotes with the ${restoreTarget.backup.quoteCount} quotes from the backup made on ${new Date(
-                  restoreTarget.backup.createdAt,
+            heldRestore.kind === "import"
+              ? `This will replace all of your current quotes with the ${heldRestore.quoteCount} quotes from the imported file. Your current quotes will be saved as an Automated Backup first, so you can undo this afterward if needed.`
+              : `This will replace all of your current quotes with the ${heldRestore.backup.quoteCount} quotes from the backup made on ${new Date(
+                  heldRestore.backup.createdAt,
                 ).toLocaleString()}. Your current quotes will be saved as a new backup first, so you can undo this afterward if needed.`
           }
           confirmLabel="Restore Backup"

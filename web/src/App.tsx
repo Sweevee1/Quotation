@@ -1,9 +1,7 @@
-import { useRef } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./context/AuthContext.js";
 import { BotEventsProvider } from "./context/BotEventsContext.js";
 import { BottomNav, Sidebar } from "./components/Nav.js";
-import { usePageEntrance } from "./motion.js";
 import LoginPage from "./pages/LoginPage.js";
 import DashboardPage from "./pages/DashboardPage.js";
 import QuotesPage from "./pages/QuotesPage.js";
@@ -11,16 +9,18 @@ import BackupsPage from "./pages/BackupsPage.js";
 import SettingsPage from "./pages/SettingsPage.js";
 
 function Main() {
-  const ref = useRef<HTMLElement>(null);
-  usePageEntrance(ref);
+  const { pathname } = useLocation();
   return (
-    <main className="app-main" ref={ref}>
-      <Routes>
-        <Route path="/" element={<DashboardPage />} />
-        <Route path="/quotes" element={<QuotesPage />} />
-        <Route path="/backups" element={<BackupsPage />} />
-        <Route path="/settings" element={<SettingsPage />} />
-      </Routes>
+    <main className="app-main">
+      {/* Keyed by route: each page switch replays the opacity-only fade (CSS .page-enter, no transform). */}
+      <div key={pathname} className="page-enter">
+        <Routes>
+          <Route path="/" element={<DashboardPage />} />
+          <Route path="/quotes" element={<QuotesPage />} />
+          <Route path="/backups" element={<BackupsPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+        </Routes>
+      </div>
     </main>
   );
 }

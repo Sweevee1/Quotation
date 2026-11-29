@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api/client.js";
 import { copyText } from "../clipboard.js";
 import { IconChevronDown } from "../icons.js";
+import Collapse from "./Collapse.js";
 
 interface IntegrationState {
   hasApiKey: boolean;
@@ -88,7 +89,7 @@ export default function IntegrationPanel() {
           </button>
         </div>
       </div>
-      {expanded && state && (
+      <Collapse open={expanded}>{state && (
         <div className="panel-body">
           <div className="stack">
             <div>
@@ -178,7 +179,7 @@ export default function IntegrationPanel() {
             {error && <p className="error-text">{error}</p>}
           </div>
         </div>
-      )}
+      )}</Collapse>
     </div>
   );
 }
