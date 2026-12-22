@@ -36,7 +36,7 @@ export function createApp(): express.Express {
   app.use(requestLogger);
   app.use(securityHeaders);
   app.use(express.json());
-  // cookie-session's types are structurally close but not identical to express 4's RequestHandler generic.
+  // cookie-session's types are structurally close but not identical to express's RequestHandler generic.
   app.use(sessionMiddleware as unknown as express.RequestHandler);
 
   app.use("/api", requireCustomHeader);

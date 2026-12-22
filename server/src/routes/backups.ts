@@ -46,7 +46,7 @@ backupsRouter.post(
 backupsRouter.get(
   "/:id/export",
   asyncHandler(async (req, res) => {
-    const id = Number.parseInt(req.params.id, 10);
+    const id = Number.parseInt(String(req.params.id), 10);
     if (!Number.isFinite(id)) {
       res.status(400).json({ error: "Invalid backup id" });
       return;
@@ -64,7 +64,7 @@ backupsRouter.get(
 backupsRouter.post(
   "/:id/restore",
   asyncHandler(async (req, res) => {
-    const id = Number.parseInt(req.params.id, 10);
+    const id = Number.parseInt(String(req.params.id), 10);
     if (!Number.isFinite(id)) {
       res.status(400).json({ error: "Invalid backup id" });
       return;

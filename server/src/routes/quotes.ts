@@ -70,7 +70,7 @@ quotesRouter.post(
 quotesRouter.get(
   "/:id",
   asyncHandler(async (req, res) => {
-    const id = Number.parseInt(req.params.id, 10);
+    const id = Number.parseInt(String(req.params.id), 10);
     if (!Number.isFinite(id)) {
       res.status(400).json({ error: "Invalid quote id" });
       return;
@@ -87,7 +87,7 @@ quotesRouter.get(
 quotesRouter.put(
   "/:id",
   asyncHandler(async (req, res) => {
-    const id = Number.parseInt(req.params.id, 10);
+    const id = Number.parseInt(String(req.params.id), 10);
     if (!Number.isFinite(id)) {
       res.status(400).json({ error: "Invalid quote id" });
       return;
@@ -109,7 +109,7 @@ quotesRouter.put(
 quotesRouter.delete(
   "/:id",
   asyncHandler(async (req, res) => {
-    const id = Number.parseInt(req.params.id, 10);
+    const id = Number.parseInt(String(req.params.id), 10);
     if (!Number.isFinite(id)) {
       res.status(400).json({ error: "Invalid quote id" });
       return;
