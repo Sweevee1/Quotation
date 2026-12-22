@@ -54,7 +54,7 @@ integrationRouter.get(
 integrationRouter.get(
   "/quotes/:id",
   asyncHandler(async (req, res) => {
-    const id = Number.parseInt(req.params.id, 10);
+    const id = Number.parseInt(String(req.params.id), 10);
     const quote = Number.isInteger(id) && id > 0 ? await getQuoteById(id) : undefined;
     if (!quote) {
       res.status(404).json({ error: "Quote not found" });

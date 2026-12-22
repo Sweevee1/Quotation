@@ -146,7 +146,7 @@ publicQuotesRouter.get(
   `${PUBLIC_QUOTES_BASE}/:id`,
   asyncHandler(async (req, res) => {
     if (!(await isPublicPageEnabled())) return notFound(res);
-    const id = /^\d{1,10}$/.test(req.params.id) ? Number.parseInt(req.params.id, 10) : 0;
+    const id = /^\d{1,10}$/.test(String(req.params.id)) ? Number.parseInt(String(req.params.id), 10) : 0;
     const quote = id > 0 ? await getQuoteById(id) : undefined;
     if (!quote) return notFound(res);
     const lang = pageLanguage(typeof req.query.lang === "string" ? req.query.lang : undefined);
