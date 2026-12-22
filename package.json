@@ -20,6 +20,11 @@
     "concurrently": "^9.1.0",
     "typescript": "^5.7.2"
   },
+  "overrides": {
+    "@esbuild-kit/core-utils": {
+      "esbuild": "^0.25.12"
+    }
+  },
   "engines": {
     "node": ">=20"
   }
