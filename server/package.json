@@ -16,7 +16,7 @@
     "@quotation/shared": "*",
     "bcryptjs": "^3.0.3",
     "cookie-session": "^2.1.0",
-    "dotenv": "^16.4.7",
+    "dotenv": "^18.0.10",
     "drizzle-orm": "^0.45.4",
     "express": "^5.3.0",
     "pino": "^9.6.0",
